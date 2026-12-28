@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 650" preserveAspectRatio="none">
+  <defs>
+    <pattern id="screen" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(27)">
+      <circle r="2.2" cx="4" cy="4" fill="#130e0e"/>
+    </pattern>
+    <path id="torn" d="M0 0H790L683 10 594 12 573 21 491 24 463 38 411 39 393 48 392 45 342 53 336 65 278 79 275 76 207 101 177 99 177 115 114 134 106 148 84 155 64 181 23 209 0 234Z"/>
+    <g id="bolt"><path fill="#ff382e" d="M0 0H75L26 116 74 108 -45 273 4 150 -38 160Z"/><path d="M27 61 -15 143 15 135 -12 200 38 129 -1 137Z" fill="#170d0c"/></g>
+  </defs>
+  <use href="#torn" fill="#d6cbac" transform="translate(3 6)"/><use href="#torn" fill="#fb372b"/><use href="#torn" fill="url(#screen)"/>
+  <g transform="translate(1200 650) rotate(180)"><use href="#torn" fill="#d6cbac" transform="translate(6 8)"/><use href="#torn" fill="#fb372b"/><use href="#torn" fill="url(#screen)"/></g>
+  <path d="M0 604 191 356 26 615 268 415 62 620 389 521 0 666ZM1200 39 1025 285 1165 31 889 177 1133 23 788 121 1200 0Z" fill="url(#screen)" stroke="#fa3f2b" stroke-opacity=".28"/>
+  <use href="#bolt" transform="translate(1080 59) rotate(14) scale(.9)"/>
+  <use href="#bolt" transform="translate(78 408) rotate(-6) scale(.83)"/>
+  <g stroke="#fff0d9" fill="none" stroke-width="6">
+    <path d="m222 126 48-46m-47 3 43 42m12-25 17-19m-20 4 22 13"/>
+    <path d="m977 537 35-39m-37 3 37 36"/>
+  </g>
+  <path fill="#e13122" d="m100 643 376-66-66 18 126-11-350 52 80-22ZM640 62 1126 9 838 50 881 36Z"/>
+</svg>

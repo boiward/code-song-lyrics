@@ -19,9 +19,9 @@ def inline(name, mime):
 
 
 html = read("index.html")
-for name in ["style.css", "discover.css"]:
+for name in ["style.css", "discover.css", "themes.css"]:
     html = html.replace(f'<link rel="stylesheet" href="{name}">', f"<style>{read(name)}</style>")
-for name in ["tracks.js", "app.js", "lyrics.js", "library.js", "video.js", "discover.js"]:
+for name in ["themes.js", "tracks.js", "app.js", "lyrics.js", "library.js", "video.js", "discover.js"]:
     html = html.replace(f'<script defer src="{name}"></script>', "")
     html = html.replace("</body>", f"<script>{read(name)}</script>\n</body>")
 for name in ["night.png", "covers.png", "skyline.png"]:
@@ -29,4 +29,12 @@ for name in ["night.png", "covers.png", "skyline.png"]:
 html = html.replace("favicon.svg", inline("favicon.svg", "image/svg+xml"))
 for name in ["music/medianoche.mp3", "music/orbita.mp3"]:
     html = html.replace(name, inline(name, "audio/mpeg"))
+for asset in (root / "art").glob("*.svg"):
+    name = "art/" + asset.name
+    html = html.replace(name, inline(name, "image/svg+xml"))
+for font in (root / "fonts").glob("*.woff2"):
+    name = "fonts/" + font.name
+    html = html.replace(name, inline(name, "font/woff2"))
+    license_text = font.with_suffix(".txt").read_text(encoding="utf-8")
+    html += "\n<!-- " + license_text + " -->"
 output.write_text(html, encoding="utf-8")

@@ -72,6 +72,17 @@ with sync_playwright() as playwright:
         assert box["x"]+box["width"] <= area["x"] or box["y"]+box["height"] <= area["y"]
         assert page.locator("#cinema").evaluate("el=>el.scrollWidth<=el.clientWidth")
     page.set_viewport_size(dict(width=390,height=844))
+    page.click("#videoThemes")
+    page.click('#videoThemesMenu [data-style="spiral"]')
+    expect(page.locator("#cinema .spiralEdge")).to_have_count(1)
+    page.evaluate("videoTime = 9.6")
+    expect(page.locator("#cinema .spiralEdge")).to_have_count(2)
+    page.click("#videoThemes")
+    page.click('#videoThemesMenu [data-style="jazz"]')
+    expect(page.locator("#cinema .stanza")).to_contain_text("Viaja")
+    expect(frame).to_be_visible()
+    page.click("#videoThemes")
+    page.click('#videoThemesMenu [data-style="code"]')
     page.evaluate("window.mockError()")
     expect(page.locator("#videoStatus")).to_contain_text("No se pudo")
     assert min(frame.bounding_box()[k] for k in ("height", "width")) >= 200

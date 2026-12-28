@@ -1,6 +1,6 @@
 # Lyricode
 
-Buscador de canciones y reproductor de letras con estética de editor de código. Las palabras de cada verso se combinan con operadores, puntos y paréntesis decorativos. La cámara sigue el cursor, varía el zoom y vuelve al margen al cambiar de verso. La interfaz y las dos demos instrumentales se sirven como archivos estáticos. No requiere compilación, cuenta ni claves de API.
+Buscador de canciones y reproductor de letras animadas con cinco temas visuales. La interfaz y las dos demos instrumentales se sirven como archivos estáticos. No requiere compilación, cuenta ni claves de API.
 
 [Abrir Discover](https://boiward.github.io/code-song-lyrics/) · [Probar las demos en Studio](https://boiward.github.io/code-song-lyrics/#studio)
 
@@ -34,6 +34,20 @@ Abre **Studio** para usar el reproductor. La primera demo se muestra pausada a l
 - Desde **Biblioteca** puedes quitar una canción sin borrar el archivo original. Los archivos importados no se envían a GitHub ni a otros servicios. Si cambias de navegador o de sitio tendrás que importarlos de nuevo. Conserva tus originales porque el navegador puede eliminar los datos guardados.
 - La barra espaciadora reproduce o pausa cuando el foco está fuera de los botones. Usa **+** y **−** para cambiar el tamaño de la letra. El porcentaje restablece el zoom.
 - Pulsa **F** para ocultar los controles durante una grabación. Para grabar en vertical, usa una ventana de proporción 9:16 o gira el móvil en vertical. Toca el editor o pulsa **Esc** para volver. Si el sistema tiene activada la reducción de movimiento, se muestra cada línea completa y se desactiva el movimiento de cámara.
+
+## Temas de la letra
+
+Pulsa **Temas** encima de la letra en Studio o junto al vídeo de YouTube. Puedes cambiar de estilo sin interrumpir la reproducción. La selección se comparte entre ambas vistas y se recuerda en este navegador cuando el almacenamiento local está disponible.
+
+- **Código** escribe cada verso en un editor con resaltado de sintaxis y una cámara que sigue al cursor.
+- **Espiral** dibuja una espiral cuadrada palabra a palabra. La cámara gira 90° en cada cambio de verso y los anteriores quedan hacia el centro.
+- **Rock** usa letras de cartel, papel rasgado y acentos rojos.
+- **Rap** destaca la palabra actual sobre una franja verde lima.
+- **Jazz** ilumina el verso en dorado y deja a la vista las líneas anterior y siguiente.
+
+Si activas la reducción de movimiento del dispositivo, la espiral se muestra sin giros animados. Los temas usan los tiempos por palabra disponibles o estiman su duración a partir de cada línea.
+
+Las fuentes latinas Anton, Archivo Black, DM Sans y Playfair Display se distribuyen localmente desde Fontsource bajo la SIL Open Font License 1.1. Cada archivo en `fonts/` incluye su licencia en el archivo de texto correspondiente.
 
 ## Sincronización
 
@@ -72,6 +86,8 @@ Sin marcas de tiempo, el reproductor divide la duración entre el número de lí
 ## Pruebas
 
 Con el servidor local en marcha, Python Playwright y Chromium instalados, ejecuta `python3 tests/discover.py` para comprobar el buscador con respuestas controladas. Añade `--live` para consultar las tres canciones de Persona en LRCLIB. Para Studio, ejecuta `python3 tests/smoke.py`. La prueba usa las demos para verificar el reproductor, los saltos, el zoom, el modo de enfoque y la importación local en dos tamaños de pantalla. Ejecuta `python3 tests/lyrics.py` para probar la búsqueda automática con datos simulados y `python3 tests/player.py` para comprobar la vinculación de fichas, la persistencia, el borrado y la integración de vídeo con una respuesta simulada.
+
+Usa `python3 tests/themes.py` para comprobar el selector, los cambios durante la reproducción, las marcas de tiempo y la geometría de la espiral en móvil y escritorio.
 
 ## Versión portátil
 

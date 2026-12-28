@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 650" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(-7)"><path d="M0 48V0H48" fill="none" stroke="#c8b5fd" stroke-opacity=".15"/></pattern>
+    <radialGradient id="cone"><stop stop-color="#110f19"/><stop offset=".62" stop-color="#423257"/><stop offset=".72" stop-color="#130f1d"/><stop offset=".86" stop-color="#473454"/><stop offset="1" stop-color="#171020"/></radialGradient>
+    <g id="speaker" stroke="#84639d">
+      <circle r="226" fill="#110c17" stroke-width="6"/><circle r="207" fill="url(#cone)" stroke-width="4"/>
+      <circle r="162" fill="none" stroke-width="6" stroke-dasharray="1 6"/><circle r="73" fill="#271836" stroke-width="4"/>
+      <circle r="64" fill="url(#cone)"/><path d="M-35-39Q0-64 36-38" fill="none" stroke="#ae87c7" stroke-width="5"/>
+    </g>
+    <g id="spark" fill="#d6ff2e"><path d="M0-58 9-10 54-18 19 7 51 25 10 19 3 61 -7 19 -53 30 -18 3 -43-26 -8-12Z"/></g>
+  </defs>
+  <rect width="1200" height="650" fill="url(#grid)"/>
+  <use href="#speaker" x="1186" y="547"/><use href="#speaker" transform="translate(-5 49) scale(.87)"/>
+  <g fill="none" stroke="#b887ff" stroke-width="11">
+    <path d="M913-10Q1021 125 1240 148M962-8Q1074 119 1240 114M1034-20Q1120 80 1227 79"/>
+    <path d="M-20 486 164 626 74 480 268 659 201 525 326 683"/>
+  </g>
+  <g fill="none" stroke="#dbff33" stroke-width="6"><path d="M-10 260Q145 251 201 89M-4 288Q172 270 221 104"/><path d="m960 277 15-44 15 28 16-48 14 46 22-21-12 54Z" transform="rotate(14 1000 254) translate(33 -79)"/></g>
+  <use href="#spark" transform="translate(209 192) scale(.8)"/><use href="#spark" transform="translate(1027 478) rotate(25)"/><use href="#spark" transform="translate(1080 388) rotate(13) scale(.48)"/>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 650" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="brass" x2="1" y2=".4"><stop stop-color="#b56e2e"/><stop offset=".4" stop-color="#ffe3a4"/><stop offset="1" stop-color="#c38142"/></linearGradient>
+    <path id="star" d="M0-39 Q1-1 22 0Q1 1 0 39Q-1 1-22 0Q-1-1 0-39Z" fill="url(#brass)"/>
+    <path id="staff" d="M-120 572C272 232 203 827 744 601S1061 646 1344 436"/>
+    <g id="groove" fill="none" stroke-width="1.2" stroke="#e8bd7d"><circle r="260"/><circle r="274"/><circle r="279"/><circle r="293"/><circle r="313"/><circle r="323"/><circle r="329"/></g>
+  </defs>
+  <circle cx="1216" cy="38" r="330" fill="#082128"/><use href="#groove" x="1216" y="38" opacity=".48"/><use href="#groove" transform="translate(1216 38) scale(.77)" opacity=".4"/>
+  <circle cx="1216" cy="38" r="148" fill="url(#brass)"/><circle cx="1216" cy="38" r="125" fill="none" stroke="#252213"/>
+  <use href="#groove" x="-118" y="504" opacity=".28"/>
+  <g fill="none" stroke="url(#brass)" stroke-width="1.3" opacity=".55">
+    <use href="#staff"/><use href="#staff" y="13"/><use href="#staff" y="26"/><use href="#staff" y="39"/><use href="#staff" y="52"/>
+  </g>
+  <path fill="url(#brass)" d="M233 60A71 71 0 1 0 313 174A80 80 0 0 1 233 60"/>
+  <use href="#star" x="274" y="122"/><use href="#star" transform="translate(317 75) scale(.42)"/>
+  <use href="#star" x="934" y="466"/><use href="#star" transform="translate(981 489) scale(.46)"/>
+  <use href="#star" transform="translate(423 553) scale(.55)"/><use href="#star" transform="translate(826 110) scale(.6)"/>
+</svg>

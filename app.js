@@ -4,6 +4,7 @@ const audio = document.querySelector('audio')
 const canvas = document.querySelector('canvas')
 const ctx = canvas.getContext('2d')
 const icons = {
+  palette:"M12 3a9 9 0 1 0 0 18c2 0 2-2 1-3.5S13 14 15 14h3c5 0 3-11-6-11ZM7 12h.2M9 8h.2M14 7h.2M17 10h.2",
   video:'M21 6Q23 12 21 18Q12 20 3 18Q1 12 3 6Q12 4 21 6ZM10 9l5 3-5 3Z',
   trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
   compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM16.5 7.5l-2.8 6.2-6.2 2.8 2.8-6.2z',
@@ -136,8 +137,13 @@ function wordStops(stops, text, words, cues, end) {
   return times
 }
 
+function smooth(v) {
+  const t = Math.max(0,Math.min(1,v))
+  return t*t*(3-2*t)
+}
+
 // Each player owns its editor and supplies its own playback clock.
-function createEditor(code,filename,position,clock) {
+function createCodeEditor(code,filename,position,clock) {
   let rows = [], active = -1, typed = -1
   function clear() {
     rows = []
@@ -189,11 +195,6 @@ function createEditor(code,filename,position,clock) {
       if (span.textContent !== next) span.textContent = next
       count -= chars.length
     }
-  }
-
-  function smooth(v) {
-    const t = Math.max(0,Math.min(1,v))
-    return t*t*(3-2*t)
   }
 
   // Derive the whole camera pose from song time, even on a seek or a paused resize.

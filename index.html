@@ -8,6 +8,8 @@
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="discover.css">
+<link rel="stylesheet" href="themes.css">
+<script defer src="themes.js"></script>
 <script defer src="tracks.js"></script>
 <script defer src="app.js"></script>
 <script defer src="lyrics.js"></script>
@@ -98,7 +100,7 @@
       <p id="videoStatus" role="status"></p>
     </div>
     <div class="videoEditor">
-      <div class="editorBar"><div class="lights"><b></b><b></b><b></b></div><span id="videoFilename"></span><span id="videoPosition"></span></div>
+      <div class="editorBar"><div class="lights"><b></b><b></b><b></b></div><span id="videoFilename"></span><button id="videoThemes" class="themeToggle" data-icon="palette">Temas</button><span id="videoPosition"></span></div>
       <section aria-label="Letra animada del vídeo"><div class="scene"></div><div id="videoCode" class="editorCode"></div><p id="lyricMessage" role="status"></p></section>
       <div class="timing">
         <span id="syncType"></span>
@@ -113,6 +115,7 @@
   <nav aria-label="Editor">
     <div class="lights"><b></b><b></b><b></b></div>
     <div class="tab"><strong>JS</strong><span id="filename"></span><b></b></div>
+    <button id="studioThemes" class="themeToggle" data-icon="palette">Temas</button>
     <button id="smaller" data-icon="minus" title="Reducir letra"></button>
     <button id="zoom" title="Restablecer zoom">100%</button>
     <button id="larger" data-icon="plus" title="Ampliar letra"></button>
