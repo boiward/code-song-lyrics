@@ -1,0 +1,32 @@
+"""Bundle the public site into a single HTML file using only stdlib."""
+from base64 import b64encode
+from pathlib import Path
+import sys
+
+root = Path(__file__).resolve().parents[1]
+output = Path(sys.argv[1])
+if output.resolve().is_relative_to(root):
+    raise SystemExit("Elige un archivo fuera del repositorio.")
+
+
+def read(name):
+    return (root / name).read_text(encoding="utf-8")
+
+
+def inline(name, mime):
+    data = b64encode((root / name).read_bytes()).decode("ascii")
+    return f"data:{mime};base64,{data}"
+
+
+html = read("index.html")
+for name in ["style.css", "discover.css"]:
+    html = html.replace(f'<link rel="stylesheet" href="{name}">', f"<style>{read(name)}</style>")
+for name in ["tracks.js", "app.js", "discover.js"]:
+    html = html.replace(f'<script defer src="{name}"></script>', "")
+    html = html.replace("</body>", f"<script>{read(name)}</script>\n</body>")
+for name in ["night.png", "covers.png", "skyline.png"]:
+    html = html.replace(name, inline(name, "image/png"))
+html = html.replace("favicon.svg", inline("favicon.svg", "image/svg+xml"))
+for name in ["music/medianoche.mp3", "music/orbita.mp3"]:
+    html = html.replace(name, inline(name, "audio/mpeg"))
+output.write_text(html, encoding="utf-8")

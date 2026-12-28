@@ -8,7 +8,7 @@ with sync_playwright() as playwright:
     page = browser.new_page(viewport={"width": 1366, "height": 768})
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
-    page.goto("http://127.0.0.1:3000/")
+    page.goto("http://127.0.0.1:3000/#studio")
     page.wait_for_selector(".current")
     page.click("#play")
     page.wait_for_function("audio.currentTime > 34.5 && !audio.paused", timeout=5000)
@@ -63,14 +63,14 @@ with sync_playwright() as playwright:
     page.click("#upload")
     page.set_input_files("#file", Path("music/orbita.mp3"))
     page.fill("#lyrics", "[01:40.00] Fuera de tiempo")
-    page.click(".primary")
+    page.click("#add .primary")
     page.wait_for_selector("#error:not(:empty)")
     page.set_input_files("#lrc", {
         "name": "letra.lrc", "mimeType": "text/plain",
         "buffer": b"[00:02.00] Hola\n[00:06.00] <img>\n[00:10.00] Fin"
     })
     page.wait_for_function("document.querySelector('#lyrics').value.includes('Hola')")
-    page.click(".primary")
+    page.click("#add .primary")
     page.wait_for_function("document.querySelector('#artist').textContent === 'Local' && !document.querySelector('#seek').disabled")
     page.evaluate("""() => {
       const {lines} = parseLyrics('[00:01.00]<00:01.00>Uno <00:02.00>dos<00:02.50>')
@@ -89,7 +89,7 @@ with sync_playwright() as playwright:
     page.click("#upload")
     page.set_input_files("#file", Path("music/medianoche.mp3"))
     page.fill("#lyrics", "Primera\nSegunda")
-    page.click(".primary")
+    page.click("#add .primary")
     page.wait_for_function("audio.duration > 70 && !document.querySelector('#seek').disabled")
     seek(45)
     assert "Segunda" in page.inner_text(".current")

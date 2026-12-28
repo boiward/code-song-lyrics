@@ -4,6 +4,22 @@ const audio = document.querySelector('audio')
 const canvas = document.querySelector('canvas')
 const ctx = canvas.getContext('2d')
 const icons = {
+  compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM16.5 7.5l-2.8 6.2-6.2 2.8 2.8-6.2z',
+  heart:'M12 21 3.6 12.7C-2.2 6.6 6.1-.6 12 5.7 17.9-.6 26.2 6.6 20.4 12.7Z',
+  search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5.4 5.4',
+  forward:'M4 12h16m-7-7 7 7-7 7',
+  back:'M20 12H4m7-7-7 7 7 7',
+  terminal:'M6 7l-5 5 5 5m12-10 5 5-5 5M14 4l-4 16',
+  trend:'M2 18l7-7 4 4 9-10m-6 0h6v6',
+  stars:'M10 3c.9 6.5 2.5 8 8 9-5.5 1-7.1 2.5-8 9-1-6.5-2.5-8-8-9 5.5-1 7-2.5 8-9ZM19 1v6m-3-3h6m-2 12v5m-2.5-2.5h5',
+  sliders:'M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m6 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  down:'m6 9 6 6 6-6',
+  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  rows:'M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13',
+  word:'M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4',
+  line:'M3 6h14M3 12h18M3 18h10',
+  plain:'M4 5h16m-8 0v14m-4 0h8',
+  other:'M10 18V5l10-2v13M10 18a3.5 2.5 0 1 1-7 0 3.5 2.5 0 1 1 7 0m10-2a3.5 2.5 0 1 1-7 0 3.5 2.5 0 1 1 7 0',
   library: 'M4 4v16M9 4v16M14 5l5-1 3 15-5 1z',
   upload: 'M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
   expand: 'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5',
@@ -422,7 +438,7 @@ $('add').onsubmit = async event=>{
   load(tracks.length-1)
 }
 document.addEventListener('keydown',e=>{
-  if(document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return
+  if(document.body.classList.contains('browsing') || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return
   if(e.key==='Escape' && document.body.classList.contains('focus')) focusMode()
   if(e.key.toLowerCase()==='f') focusMode()
   if(e.code==='Space' && (document.body.classList.contains('focus') || !e.target.matches('button'))) {
@@ -430,5 +446,3 @@ document.addEventListener('keydown',e=>{
     $('play').click()
   }
 })
-// A paused preview shows how the verse looks partway through the demo.
-load(0,false,34.2)

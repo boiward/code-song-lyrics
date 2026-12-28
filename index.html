@@ -7,16 +7,70 @@
 <title>Lyricode</title>
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="discover.css">
 <script defer src="tracks.js"></script>
 <script defer src="app.js"></script>
+<script defer src="discover.js"></script>
 </head>
-<body>
+<body class="browsing">
 <header>
   <h1><svg viewBox="0 0 46 32" aria-hidden="true"><path d="m10 8-8 8 8 8M36 8l8 8-8 8M16 12v8m7-16v24m7-19v14"/></svg>Lyricode</h1>
+  <div id="tabs" role="navigation" aria-label="Secciones">
+    <a href="#discover" data-icon="compass">Discover</a>
+    <a href="#favoritos" data-icon="heart">Favoritos<span id="total" hidden></span></a>
+  </div>
+  <a href="#studio" id="toStudio" data-icon="terminal">Studio</a>
+  <a href="#discover" id="back" data-icon="back" aria-label="Volver a Discover">Discover</a>
   <button id="library" data-icon="library">Biblioteca</button>
   <button id="upload" data-icon="upload">Importar</button>
   <i></i><button id="expand" data-icon="expand" title="Pantalla completa"></button>
 </header>
+<div id="discover" role="main">
+  <div id="hero">
+    <h2>Tu música, <em>en código.</em></h2>
+    <form id="search" role="search">
+      <span data-icon="search"></span>
+      <input type="search" aria-label="Buscar en LRCLIB" id="query" maxlength="120" placeholder="Busca una canción, artista o álbum" autocomplete="off" required>
+      <button aria-label="Buscar" data-icon="forward"></button>
+    </form>
+    <div id="hints"><span data-icon="trend" aria-label="Sugerencias"></span>
+      <button>Persona 4</button><button>RADWIMPS</button><button>City Pop</button><button>Lyn</button>
+    </div>
+  </div>
+  <div id="toolbar">
+    <h2><span id="headingIcon" data-icon="stars"></span><span id="heading">Destacadas</span></h2>
+    <div class="tools">
+      <label id="filterBox"><span data-icon="sliders"></span><span id="filterName">Toda sincronización</span>
+        <span data-icon="down"></span>
+        <select id="sync" aria-label="Filtrar por sincronización">
+          <option value="all">Toda sincronización</option>
+          <option value="word">Por palabra</option>
+          <option value="line">Por línea</option>
+          <option value="plain">Solo texto</option>
+          <option value="other">Sin letra</option>
+        </select>
+      </label>
+      <div class="layouts">
+        <button id="grid" data-icon="grid" title="Cuadrícula" aria-pressed="true"></button>
+        <button id="rows" data-icon="rows" title="Lista" aria-pressed="false"></button>
+      </div>
+    </div>
+  </div>
+  <div id="info" role="status" aria-live="polite"></div>
+  <div id="results"></div>
+  <div id="empty" hidden><span data-icon="search"></span><h3></h3><p></p><button></button></div>
+  <div id="credit">Datos de <a href="https://lrclib.net/docs" target="_blank" rel="noopener noreferrer">LRCLIB</a> · Ilustraciones de Lyricode</div>
+</div>
+<dialog id="details" aria-labelledby="titleDetail">
+  <form method="dialog"><button data-icon="close" title="Cerrar"></button></form>
+  <div id="detailArt" class="art"></div>
+  <h2 id="titleDetail"></h2>
+  <p id="byline"></p>
+  <div id="syncDetail"></div>
+  <p>Discover muestra la disponibilidad de la letra. Para ver la animación en Studio, importa tu audio y tu letra.</p>
+  <div id="actions"><button id="otherVersions" class="primary" data-icon="search">Buscar versiones</button><button id="likeDetail" data-icon="heart"></button></div>
+  <button id="importDetail" data-icon="upload">Importar en Studio</button>
+</dialog>
 <main>
   <nav aria-label="Editor">
     <div class="lights"><b></b><b></b><b></b></div>
