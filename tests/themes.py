@@ -56,6 +56,40 @@ with sync_playwright() as playwright:
     page.emulate_media(reduced_motion="reduce")
     assert "rotate(0deg)" in pose(36.36)
     page.emulate_media(reduced_motion="no-preference")
+    choose("compact")
+    expect(page.locator("main .compactSquare")).to_be_visible()
+    assert not page.locator("main .spiralEdge").count()
+
+    def stack(t):
+        return page.evaluate("""t=>{
+          renderCode(t)
+          return document.querySelector('main .compactSquare .past').getAttribute('transform')
+        }""", t)
+
+    assert "rotate(0)" in stack(36)
+    turning = stack(36.31)
+    assert "rotate(-90)" in stack(37)
+    assert "rotate(-90)" not in turning and stack(36.31) == turning
+    page.emulate_media(reduced_motion="reduce")
+    assert "rotate(-90)" in stack(36.31)
+    page.emulate_media(reduced_motion="no-preference")
+    for width, height in [(320, 568), (1280, 720)]:
+        page.set_viewport_size(dict(width=width, height=height))
+        stack(39.95)
+        expect(page.locator("main .compactSquare .past > g")).to_have_count(8)
+        assert page.locator("main .compactSquare").evaluate("""svg=>{
+          const square = svg.getBoundingClientRect()
+          const old = svg.querySelector('.past').getBoundingClientRect()
+          const latest = svg.lastElementChild.getBoundingClientRect()
+          return latest.top >= square.top - square.height*.05 &&
+            Math.abs(latest.bottom-old.top)<square.height*.05 &&
+            old.bottom <= square.bottom+square.height*.05
+        }""")
+    page.evaluate("""() => {
+        buildCode({title:'Prueba',lines:[[0,'Uno dos tres',[0,1,3,4]]]})
+        renderCode(2.5)
+    }""")
+    expect(page.locator('main .compactSquare .now')).to_have_text('DOS')
     choose("rap")
     page.evaluate("""() => {
         buildCode({title:'Prueba',lines:[[0,'Uno dos tres',[0,1,3,4]]]})

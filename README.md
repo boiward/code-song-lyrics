@@ -1,6 +1,6 @@
 # Lyricode
 
-Buscador de canciones y reproductor de letras animadas con cinco temas visuales. La interfaz y las dos demos instrumentales se sirven como archivos estáticos. No requiere compilación, cuenta ni claves de API.
+Buscador de canciones y reproductor de letras animadas con seis temas visuales. La interfaz y las dos demos instrumentales se sirven como archivos estáticos. No requiere compilación, cuenta ni claves de API.
 
 [Abrir Discover](https://boiward.github.io/code-song-lyrics/) · [Probar las demos en Studio](https://boiward.github.io/code-song-lyrics/#studio)
 
@@ -41,6 +41,7 @@ Pulsa **Temas** encima de la letra en Studio o junto al vídeo de YouTube. Puede
 
 - **Código** escribe cada verso en un editor con resaltado de sintaxis y una cámara que sigue al cursor.
 - **Espiral** dibuja una espiral cuadrada palabra a palabra. La cámara gira 90° en cada cambio de verso y los anteriores quedan hacia el centro.
+- **Compacta** gira el bloque de texto 90° y coloca cada verso nuevo justo encima de los anteriores. Las letras llenan el cuadrado sin líneas divisorias.
 - **Rock** usa letras de cartel, papel rasgado y acentos rojos.
 - **Rap** destaca la palabra actual sobre una franja verde lima.
 - **Jazz** ilumina el verso en dorado y deja a la vista las líneas anterior y siguiente.

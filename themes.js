@@ -5,6 +5,7 @@ const lyricThemes = (() => {
   const styles = [
     ['code','Código','Editor y cursor'],
     ['spiral','Espiral','Giros de 90°'],
+    ['compact','Compacta','Espiral sin líneas'],
     ['rock','Rock','Cartel de concierto'],
     ['rap','Rap','Palabra a palabra'],
     ['jazz','Jazz','Luz de club']
@@ -131,9 +132,9 @@ function createEditor(code,filename,position,clock) {
     if(i!==last || dimensions!==size) {
       position.textContent = (i+1)+' / '+verses.length
       surface.replaceChildren()
-      paint = theme==='spiral'
-        ? spiralVerse(surface,verses,i,w,h,scale)
-        : posterVerse(surface,verses,i,w,h,scale,theme)
+      if(theme==='spiral') paint = spiralVerse(surface,verses,i,w,h,scale)
+      else if(theme==='compact') paint = compactVerse(surface,verses,i,w,h,scale)
+      else paint = posterVerse(surface,verses,i,w,h,scale,theme)
       last = i
       size = dimensions
     }
@@ -269,5 +270,90 @@ function spiralVerse(stage,verses,i,w,h,zoom) {
     }
     if(!quiet) tokens[k].style.opacity = .25+.75*smooth(fraction*3)
     rail.style.setProperty('--draw',written)
+  }
+}
+
+// Stack a full-width band directly above the previous square. Only that
+// square rotates. The new words stay upright throughout the turn.
+function compactVerse(stage,verses,i,w,h,zoom) {
+  function svg(parent,name) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg',name)
+    parent.append(node)
+    return node
+  }
+  const square = svg(stage,'svg')
+  square.classList.add('compactSquare')
+  square.setAttribute('viewBox','0 0 1000 1000')
+  // Keep the active band in view even when the user zooms into the square.
+  const side = Math.min(w*.97,Math.min(w,h)*.89*zoom)
+  if(side>h) square.style.transform = 'translateY('+((side-h)/2+6)+'px)'
+  square.style.width = square.style.height = side+'px'
+  const past = svg(square,'g')
+  past.classList.add('past')
+  const metrics = document.createElement('canvas').getContext('2d')
+  metrics.font = '100px Anton, Impact, sans-serif'
+  const tokens = []
+  const oldest = Math.max(0,i-40)
+
+  // Measure the ink, including accents, instead of spacing by line height.
+  // The opening verse fills the center, using several balanced rows.
+  function band(parent,n) {
+    const group = svg(parent,'g')
+    group.dataset.color = n%4
+    const words = verses[n].words.map(word=>word.toUpperCase())
+    const width = Math.max(1,metrics.measureText(words.join(' ')).width)
+    const count = Math.min(words.length,n===oldest ? Math.max(1,Math.round(Math.sqrt(width/95))) :
+      Math.min(3,Math.ceil(width/1350)))
+    const height = n===oldest ? 1000 : Math.max(98,Math.min(220,96000/width))*count
+    const step = height/count
+    let start = 0
+    for(let row=0;row<count;row++) {
+      const end = Math.round(words.length*(row+1)/count)
+      const part = words.slice(start,end)
+      const ink = metrics.measureText(part.join(' '))
+      const text = svg(group,'text')
+      const sx = 986/Math.max(1,ink.actualBoundingBoxLeft+ink.actualBoundingBoxRight)
+      const sy = (step-12)/Math.max(1,ink.actualBoundingBoxAscent+ink.actualBoundingBoxDescent)
+      const x = 7+ink.actualBoundingBoxLeft*sx
+      const y = step*row+6+ink.actualBoundingBoxAscent*sy
+      text.setAttribute('transform','translate('+x+' '+y+') scale('+sx+' '+sy+')')
+      if(n===i) {
+        part.forEach((word,j)=>{
+          const token = svg(text,'tspan')
+          token.textContent = (j?' ':'')+word
+          tokens.push(token)
+        })
+      } else text.textContent = part.join(' ')
+      start = end
+    }
+    return {group,height}
+  }
+
+  const {group,height} = band(square,i)
+  // Recompute the nested quarter turns from the verse index on every seek.
+  let matrix = new DOMMatrix()
+  for(let n=i-1;n>=oldest;n--) {
+    const layer = band(past,n)
+    layer.group.setAttribute('transform',matrix.toString())
+    layer.group.style.opacity = Math.max(.22,1-(i-n)*.046)
+    matrix = matrix.translate(0,1000).scale(1,1-layer.height/1000).rotate(-90)
+  }
+  const quiet = reduced.matches
+  const duration = Math.max(.01,verses[i].end-verses[i].start)
+  let current = -1
+  return (elapsed,k,fraction)=>{
+    const turn = quiet || !i ? 1 : smooth(elapsed/Math.min(.62,duration*.32))
+    const top = height*turn
+    const shrink = 1-.24*Math.sin(Math.PI*turn)
+    past.setAttribute('transform','translate(500 '+(500+top/2)+') scale('+shrink+' '+(shrink*(1-top/1000))+') rotate('+(-90*turn)+') translate(-500 -500)')
+    group.style.opacity = .2+.8*turn
+    if(k!==current) {
+      tokens.forEach((token,n)=>{
+        token.classList.toggle('now',n===k)
+        token.style.opacity = quiet || n<=k ? 1 : 0
+      })
+      current = k
+    }
+    if(!quiet) tokens[k].style.opacity = .35+.65*smooth(fraction*4)
   }
 }

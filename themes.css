@@ -11,7 +11,6 @@
 .themeMenu{position:absolute;z-index:3;inset:10px 10px auto auto;width:min(470px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;padding:12px;border:1px solid #524965;background:#161522fa;box-shadow:0 14px 40px #0009;border-radius:15px;display:grid;grid-template-columns:repeat(6,1fr);gap:9px}
 .themeMenu[hidden]{display:none}
 .themeMenu button{min-width:0;grid-column:span 2;position:relative;display:grid;gap:2px;align-content:center;height:98px;border:1px solid #413a52;overflow:hidden}
-.themeMenu button:nth-child(-n+2){grid-column:span 3}
 .themeMenu button:hover{border-color:#c9b6f3}
 .themeMenu button[aria-pressed=true]{outline:2px solid #be9aff;outline-offset:1px}
 .themeMenu button[aria-pressed=true]:after{content:'✓';font:bold 12px Arial;position:absolute;top:5px;right:5px;border-radius:50%;background:#c6adff;color:#100725;width:17px;line-height:17px}
@@ -33,7 +32,7 @@
   .themeMenu{padding:9px;gap:7px}
   .themeMenu button{height:78px;padding:3px}
   .themeMenu small{display:none}
-  .themeMenu button span{font-size:20px}
+  .themeMenu button span{font-size:clamp(14px,4vw,20px)}
 }
 @media(max-height:480px){
   .themeMenu{inset:3px 3px auto auto;max-height:calc(100% - 6px);padding:6px}
@@ -96,4 +95,16 @@
   #upload svg{display:none}
   #expand{padding-inline:6px;margin-right:0}
   #library{padding-inline:6px}
+}
+[data-style=compact],[data-theme=compact] .scene{background:radial-gradient(ellipse at 50% 40%,#263144,#0b101d 80%)}
+[data-style=compact] span{font:23px Anton,Impact,sans-serif;color:#ffcb8a;text-transform:uppercase;letter-spacing:.01em;text-shadow:0 -1.05em #89ddd13b,0 1.05em #f0a7a635}
+.compactSquare{flex:none;max-width:none;fill:#fff6df;stroke:none;overflow:visible;font:100px Anton,Impact,sans-serif}
+.compactSquare .past text{fill:#9e94e8}
+.compactSquare .past [data-color="1"] text{fill:#f0a7a6}
+.compactSquare .past [data-color="2"] text{fill:#89ddd1}
+.compactSquare .past [data-color="3"] text{fill:#a2bbff}
+.compactSquare .now{fill:#ffc278}
+@container (max-width:390px){
+  .themeMenu small{display:none}
+  .themeMenu button span{font-size:clamp(14px,4.6cqw,20px)}
 }
