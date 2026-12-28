@@ -14,7 +14,13 @@ Desde la raíz del repositorio, ejecuta `python3 -m http.server 3000 --bind 127.
 - Las seis destacadas se incluyen como una selección fija de metadatos. Las ilustraciones son originales de Lyricode y se reutilizan en el catálogo. Cada ficha indica qué sincronización reporta LRCLIB para esa versión. Compara la duración con tu grabación.
 - El corazón guarda los metadatos de la versión en IndexedDB para ese navegador y origen. Borrar los datos del sitio elimina la selección. Si IndexedDB no está disponible, los favoritos solo duran la sesión.
 - Pulsa **Importar en Studio** en una ficha para vincular tu audio y tu letra a esa versión. La próxima vez que abras la misma ficha en ese navegador, pulsa **Reproducir en Studio**. La búsqueda de Discover consulta solo metadatos. Al elegir el audio, el importador consulta la letra de la ficha seleccionada en LRCLIB.
-- También puedes pulsar **YouTube**, pegar un enlace de un vídeo propio o autorizado y pulsar **Abrir**. Solo entonces se carga el reproductor de YouTube en modo de privacidad mejorada. Si el vídeo no permite la reproducción integrada, usa **Abrir en YouTube**. Al abrir la web como archivo local solo se ofrece el enlace externo. La animación de Studio usa audio local y funciona por separado.
+
+### Vídeo y letra en Discover
+
+1. Elige la ficha que corresponde a la grabación. Pulsa **YouTube**, pega el enlace de un vídeo propio o autorizado y pulsa **Abrir**. Solo entonces se cargan el reproductor de YouTube en modo de privacidad mejorada, la [API de reproducción](https://developers.google.com/youtube/iframe_api_reference) y la letra de la ficha en LRCLIB.
+2. Pulsa ▶ en el vídeo. La animación sigue el tiempo del reproductor, incluidas pausas y saltos. El vídeo permanece visible con sus controles originales. Lyricode no extrae ni guarda el audio.
+3. Si el vídeo tiene una introducción distinta, usa **−** para adelantar la letra y **+** para retrasarla en pasos de medio segundo. Pulsa el valor central para restablecerlo. Si la grabación tiene otros cambios, busca una versión más cercana.
+4. La sincronización requiere una letra disponible y un vídeo que permita la reproducción integrada. **Ir a YouTube** abre el vídeo sin la animación. Al usar el HTML portátil como archivo local solo se ofrece el enlace externo.
 
 ### Studio
 

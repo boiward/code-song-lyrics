@@ -12,6 +12,7 @@
 <script defer src="app.js"></script>
 <script defer src="lyrics.js"></script>
 <script defer src="library.js"></script>
+<script defer src="video.js"></script>
 <script defer src="discover.js"></script>
 </head>
 <body class="browsing">
@@ -75,16 +76,38 @@
   </div>
   <p id="localHint"></p>
   <div id="videoPanel" hidden>
-    <p>Usa un enlace a un vídeo propio o autorizado. Al abrirlo, se cargará el reproductor de YouTube. La animación de Studio funciona con archivos locales.</p>
+    <p>Pega un enlace a un vídeo propio o autorizado de esta versión. Al abrirlo se cargarán YouTube y la letra de LRCLIB. Pulsa ▶ en el vídeo para ver la animación.</p>
     <form id="videoLink">
       <input type="url" id="videoUrl" aria-label="Enlace de YouTube" placeholder="https://youtu.be/…" required>
       <button>Abrir</button>
     </form>
     <p id="videoError" role="alert"></p>
-    <div id="embed"></div>
     <a id="watch" hidden target="_blank" rel="noopener noreferrer">Abrir en YouTube</a>
   </div>
   <div id="actions"><button id="otherVersions" class="primary" data-icon="search">Buscar versiones</button><button id="likeDetail" data-icon="heart"></button></div>
+</dialog>
+<dialog id="cinema" aria-labelledby="cinemaTitle">
+  <div class="cinemaHeader">
+    <h2 id="cinemaTitle"></h2>
+    <a id="externalVideo" target="_blank" rel="noopener noreferrer">Ir a YouTube</a>
+    <form method="dialog"><button data-icon="close" title="Cerrar vídeo"></button></form>
+  </div>
+  <div class="cinemaContent">
+    <div class="videoSide">
+      <div id="embed"></div>
+      <p id="videoStatus" role="status"></p>
+    </div>
+    <div class="videoEditor">
+      <div class="editorBar"><div class="lights"><b></b><b></b><b></b></div><span id="videoFilename"></span><span id="videoPosition"></span></div>
+      <section aria-label="Letra animada del vídeo"><div class="scene"></div><div id="videoCode" class="editorCode"></div><p id="lyricMessage" role="status"></p></section>
+      <div class="timing">
+        <span id="syncType"></span>
+        <button id="earlier" title="Adelantar la letra medio segundo" data-icon="minus"></button>
+        <button id="offset" title="Restablecer el ajuste de letra">0.0 s</button>
+        <button id="later" title="Retrasar la letra medio segundo" data-icon="plus"></button>
+      </div>
+    </div>
+  </div>
 </dialog>
 <main>
   <nav aria-label="Editor">
@@ -95,7 +118,7 @@
     <button id="larger" data-icon="plus" title="Ampliar letra"></button>
     <i></i><button id="focusMode" data-icon="focus" title="Modo enfoque (F)"></button>
   </nav>
-  <section aria-label="Letra animada"><div id="scene"></div><div id="code"></div></section>
+  <section aria-label="Letra animada"><div id="scene" class="scene"></div><div id="code" class="editorCode"></div></section>
   <footer>
     <span data-icon="branch">main</span><span data-icon="check">0</span><span data-icon="warning">0</span>
     <span id="location"></span><span>UTF-8</span><span data-icon="braces">JavaScript</span>

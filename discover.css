@@ -199,7 +199,6 @@ header a:hover{color:#fff}
 #videoLink button{flex:none;padding-inline:18px}
 #videoError:not(:empty),#libraryError:not(:empty){color:#ffabbf}
 #videoError:empty,#libraryError:empty{display:none}
-#embed iframe{margin:16px 0 10px;display:block;width:100%;min-width:200px;min-height:200px;aspect-ratio:16/9;border:none}
 #watch{font-size:14px;color:#c7abff}
 #actions{padding-top:15px;border-top:1px solid #37364a}
 @media(max-width:510px){
@@ -214,4 +213,47 @@ header a:hover{color:#fff}
 }
 @media(max-width:365px){
   .playerChoices{display:grid;grid-template-columns:1fr}
+}
+
+/* Keep the video and its controls separate from the animated lyric viewport. */
+#cinema{width:min(1320px,96vw);max-width:98vw;padding:18px;background:#12111e;max-height:98dvh}
+.cinemaHeader,.editorBar,.timing{display:flex;align-items:center;gap:10px}
+.cinemaHeader{margin-bottom:14px}
+.cinemaHeader h2{margin:0 auto 0 0;font-size:18px}
+.cinemaHeader h2,#videoFilename,#syncType{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#externalVideo{flex:none;color:#d4c4ff;font-size:14px;text-decoration:none}
+.cinemaContent{display:grid;grid-template-columns:minmax(300px,41%) minmax(0,1fr);gap:18px;align-items:center}
+#embed iframe{display:block;width:100%;min-width:200px;min-height:200px;aspect-ratio:16/9;border:none;background:black}
+#videoStatus{font-size:13px;margin:10px 0 0}
+.videoEditor{display:flex;flex-direction:column;height:clamp(290px,62dvh,750px);overflow:hidden;border:1px solid #343148;background:#191827;border-radius:12px}
+#videoCode{font-size:clamp(19px,2.35vw,40px)}
+.editorBar,.timing{flex:none;font:12px var(--mono);color:#bab3cf;padding:0 12px}
+.editorBar{height:40px;border-bottom:1px solid var(--edge)}
+.editorBar .lights{padding:0 6px 0 0;gap:5px}
+.editorBar b{width:9px;height:9px}
+#videoPosition{margin-left:auto;white-space:nowrap}
+#lyricMessage{position:absolute;inset:30% 8% auto;text-align:center;color:#ece7ff}
+.timing{gap:3px;border-top:1px solid var(--edge);height:46px}
+#syncType{margin-right:auto;color:#79e7cb}
+.timing button{padding:7px}
+#offset{min-width:60px;font:13px var(--mono)}
+@media(max-width:760px) and (orientation:portrait){
+  #cinema{padding:10px}
+  .cinemaContent{grid-template-columns:100%;gap:10px}
+  .cinemaHeader{margin:0 0 6px 5px}
+  .cinemaHeader h2{font-size:15px}
+  #embed iframe{height:clamp(200px,51vw,33dvh)}
+  #videoStatus{margin:5px 0 0;font-size:12px}
+  .videoEditor{height:clamp(185px,calc(93dvh - clamp(200px,51vw,33dvh) - 115px),58dvh)}
+  #videoCode{font-size:clamp(20px,5.9vw,34px)}
+  .editorBar,.timing{font-size:11px;padding:0 7px}
+  .editorBar{height:32px}
+}
+@media(max-height:510px) and (orientation:landscape){
+  #cinema{padding:8px}
+  .cinemaHeader{margin-bottom:4px}
+  .cinemaContent{grid-template-columns:minmax(200px,43%) minmax(0,1fr);gap:8px}
+  #embed iframe{height:clamp(200px,calc(96dvh - 116px),50vw)}
+  .videoEditor{height:calc(96dvh - 60px)}
+  #videoStatus{font-size:11px;margin-top:4px}
 }

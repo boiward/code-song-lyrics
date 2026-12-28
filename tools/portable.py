@@ -21,7 +21,7 @@ def inline(name, mime):
 html = read("index.html")
 for name in ["style.css", "discover.css"]:
     html = html.replace(f'<link rel="stylesheet" href="{name}">', f"<style>{read(name)}</style>")
-for name in ["tracks.js", "app.js", "lyrics.js", "library.js", "discover.js"]:
+for name in ["tracks.js", "app.js", "lyrics.js", "library.js", "video.js", "discover.js"]:
     html = html.replace(f'<script defer src="{name}"></script>', "")
     html = html.replace("</body>", f"<script>{read(name)}</script>\n</body>")
 for name in ["night.png", "covers.png", "skyline.png"]:

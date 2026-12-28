@@ -1,6 +1,7 @@
 """Check the player options without contacting YouTube or sending local files."""
 import shutil
 from pathlib import Path
+from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright, expect
 
 with sync_playwright() as playwright:
@@ -12,7 +13,25 @@ with sync_playwright() as playwright:
 
     def intercept(route):
         external.append(route.request.url)
-        route.fulfill(content_type="text/html; charset=utf-8", body="<p>Vídeo de prueba</p>")
+        if route.request.url == "https://www.youtube.com/iframe_api":
+            route.fulfill(content_type="text/javascript", body="""
+                window.videoTime = 0
+                window.YT = { Player: class {
+                  constructor(frame, options) {
+                    window.mockError = options.events.onError
+                    setTimeout(()=>options.events.onReady({target:this}),10)
+                  }
+                  getCurrentTime() { return window.videoTime }
+                  getDuration() { return 180 }
+                  destroy() { window.destroyed = true }
+                }}
+                window.onYouTubeIframeAPIReady()
+            """)
+        elif route.request.url == "https://lrclib.net/api/get/3036309":
+            route.fulfill(json={"id":3036309, "syncedLyrics":
+                "[00:00.00] En la estación\n[00:05.00] Viaja la ciudad\n[00:10.00] Despierta el sol"})
+        else:
+            route.fulfill(content_type="text/html; charset=utf-8", body="<p>Vídeo de prueba</p>")
 
     page.route("https://**/*", intercept)
     page.goto("http://127.0.0.1:3000/")
@@ -27,10 +46,38 @@ with sync_playwright() as playwright:
     page.click("#videoLink button")
     frame = page.locator("#embed iframe")
     expect(page.frame_locator("#embed iframe").locator("p")).to_have_text("Vídeo de prueba")
-    assert external == ["https://www.youtube-nocookie.com/embed/AbCde1234_-"]
+    src = urlparse(frame.get_attribute("src"))
+    assert src.netloc == "www.youtube-nocookie.com" and src.path == "/embed/AbCde1234_-"
+    assert parse_qs(src.query) == {"enablejsapi":["1"], "playsinline":["1"], "origin":["http://127.0.0.1:3000"]}
+    expect(page.locator("#videoStatus")).to_contain_text("Pulsa")
+    expect(page.locator("#syncType")).to_contain_text("Por línea")
+    line = page.locator("#videoCode .current")
+    page.evaluate("videoTime = 9.8")
+    expect(line).to_contain_text("Viaja")
+    paused = line.inner_text()
+    page.wait_for_timeout(100)
+    assert line.inner_text() == paused
+    page.evaluate("videoTime = 4.8")
+    expect(line).to_contain_text("estación")
+    page.click("#earlier")
+    expect(page.locator("#videoPosition")).to_contain_text("Ln 2")
+    page.click("#offset")
+    expect(page.locator("#videoPosition")).to_contain_text("Ln 1")
+    for width, height in [(320,568),(390,844),(844,390),(1366,768)]:
+        page.set_viewport_size(dict(width=width,height=height))
+        box = frame.bounding_box()
+        assert box["width"] >= 200 and box["height"] >= 200
+        area = page.locator("#videoCode").locator("..").bounding_box()
+        assert area["height"] > 80
+        assert box["x"]+box["width"] <= area["x"] or box["y"]+box["height"] <= area["y"]
+        assert page.locator("#cinema").evaluate("el=>el.scrollWidth<=el.clientWidth")
+    page.set_viewport_size(dict(width=390,height=844))
+    page.evaluate("window.mockError()")
+    expect(page.locator("#videoStatus")).to_contain_text("No se pudo")
     assert min(frame.bounding_box()[k] for k in ("height", "width")) >= 200
     page.keyboard.press("Escape")
     expect(frame).to_have_count(0)
+    assert page.evaluate("window.destroyed")
 
     featured.click()
     page.click("#importDetail")
@@ -72,7 +119,7 @@ with sync_playwright() as playwright:
     page.reload()
     page.click("#library")
     expect(songs).to_have_count(2)
-    assert len(external) == 1
+    assert len(external) == 3
     assert not errors, errors
     browser.close()
     print("OK: vídeo simulado, vínculo con Studio, persistencia, eliminación y sesión temporal")

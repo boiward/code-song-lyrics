@@ -110,7 +110,6 @@
   function videoPanel(show) {
     $('showVideo').setAttribute('aria-expanded',show)
     $('videoPanel').hidden = !show
-    $('embed').replaceChildren()
     $('videoError').textContent = ''
     $('watch').hidden = true
     $('videoLink').reset()
@@ -121,7 +120,6 @@
   $('videoLink').onsubmit = event=>{
     event.preventDefault()
     const id = videoId($('videoUrl').value.trim())
-    $('embed').replaceChildren()
     $('watch').hidden = true
     $('videoError').textContent = ''
     if(!id) {
@@ -134,14 +132,8 @@
       $('videoError').textContent = 'El reproductor integrado requiere un sitio web. Puedes abrir el vídeo en YouTube.'
       return
     }
-    const frame = document.createElement('iframe')
-    frame.title = 'Vídeo de YouTube'
-    frame.referrerPolicy = 'strict-origin-when-cross-origin'
-    frame.allowFullscreen = true
-    frame.allow = 'encrypted-media; picture-in-picture'
-    frame.src = 'https://www.youtube-nocookie.com/embed/'+id
-    $('embed').append(frame)
-    frame.scrollIntoView({block:'nearest'})
+    $('details').close()
+    videoStudio.open(current,id)
   }
 
   function refreshSource() {
@@ -252,6 +244,7 @@
   async function route() {
     controller?.abort()
     if($('details').open) $('details').close()
+    if($('cinema').open) $('cinema').close()
     for(const dialog of [$('importer'),$('list')]) {
       if(dialog.open && !location.hash.startsWith('#studio')) dialog.close()
     }

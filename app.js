@@ -50,7 +50,6 @@ document.querySelectorAll('[data-icon]').forEach(el => icon(el,el.dataset.icon))
 $('library').setAttribute('aria-label','Biblioteca')
 
 let index = 0, zoom = 100, shuffle = false, frame, noticeTimer
-let rows = [], active = -1, typed = -1
 const time = seconds => Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0')
 function notice(message) {
   clearTimeout(noticeTimer)
@@ -137,114 +136,128 @@ function wordStops(stops, text, words, cues, end) {
   return times
 }
 
-function buildCode(track) {
-  const name = track.title.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
-    .replace(/[^a-z0-9]+/g,'_') || 'song'
-  $('filename').textContent = name+'.js'
-  const lines = track.lines || track.plain.map((line,i)=>[audio.duration*i/track.plain.length,line])
-  rows = []
-  $('code').replaceChildren()
-  function add(tokens,start,end,indent=false,words,cues) {
-    const el = document.createElement('div')
-    el.className = indent ? 'line indent' : 'line'
-    el.innerHTML = '<span class="num"></span><div class="value"></div>'
-    el.firstChild.textContent = String(rows.length+1).padStart(2,'0')
-    const stops = [0]
-    const parts = tokens.map(([color,text])=>{
-      const span = document.createElement('span')
-      span.className = color
-      el.lastChild.append(span)
-      const chars = letters(text)
-      // Longer gaps after words give the cursor a natural typing rhythm.
-      for (const char of chars) {
-        const weight = /\s/.test(char) ? 1.95 : /[();.{}]/.test(char) ? .48 : 1
-        stops.push(stops.at(-1)+weight)
-      }
-      return {span,chars}
+// Each player owns its editor and supplies its own playback clock.
+function createEditor(code,filename,position,clock) {
+  let rows = [], active = -1, typed = -1
+  function clear() {
+    rows = []
+    code.replaceChildren()
+    position.textContent = ''
+    filename.textContent = ''
+  }
+  function buildCode(track,duration) {
+    const name = track.title.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
+      .replace(/[^a-z0-9]+/g,'_') || 'song'
+    filename.textContent = name+'.js'
+    const lines = track.lines || track.plain.map((line,i)=>[duration*i/track.plain.length,line])
+    rows = []
+    code.replaceChildren()
+    function add(tokens,start,end,indent=false,words,cues) {
+      const el = document.createElement('div')
+      el.className = indent ? 'line indent' : 'line'
+      el.innerHTML = '<span class="num"></span><div class="value"></div>'
+      el.firstChild.textContent = String(rows.length+1).padStart(2,'0')
+      const stops = [0]
+      const parts = tokens.map(([color,text])=>{
+        const span = document.createElement('span')
+        span.className = color
+        el.lastChild.append(span)
+        const chars = letters(text)
+        // Longer gaps after words give the cursor a natural typing rhythm.
+        for (const char of chars) {
+          const weight = /\s/.test(char) ? 1.95 : /[();.{}]/.test(char) ? .48 : 1
+          stops.push(stops.at(-1)+weight)
+        }
+        return {span,chars}
+      })
+      code.append(el)
+      const times = wordStops(stops,tokens.map(token=>token[1]).join(''),words,cues,end)
+      rows.push({el,parts,stops:times || stops,length:stops.length-1,start,end,exact:!!times})
+    }
+    if(lines[0][0]>0) add([['comment','// '+track.title]],0,lines[0][0])
+    lines.forEach(([start,words,cues],i)=>{
+      if(i%8===4) add([['punct','}']],start,start)
+      add(stylize(words,i),start,lines[i+1]?.[0]??duration,i%8>0 && i%8<4,words,cues)
     })
-    $('code').append(el)
-    const times = wordStops(stops,tokens.map(token=>token[1]).join(''),words,cues,end)
-    rows.push({el,parts,stops:times || stops,length:stops.length-1,start,end,exact:!!times})
+    active = typed = -1
+    renderCode()
   }
-  if(lines[0][0]>0) add([['comment','// '+track.title]],0,lines[0][0])
-  lines.forEach(([start,words,cues],i)=>{
-    if(i%8===4) add([['punct','}']],start,start)
-    add(stylize(words,i),start,lines[i+1]?.[0]??audio.duration,i%8>0 && i%8<4,words,cues)
-  })
-  active = typed = -1
-  renderCode()
-}
 
-function write(row,count) {
-  for (const {span,chars} of row.parts) {
-    const next = chars.slice(0,Math.max(0,count)).join('')
-    if (span.textContent !== next) span.textContent = next
-    count -= chars.length
+  function write(row,count) {
+    for (const {span,chars} of row.parts) {
+      const next = chars.slice(0,Math.max(0,count)).join('')
+      if (span.textContent !== next) span.textContent = next
+      count -= chars.length
+    }
   }
-}
 
-function smooth(v) {
-  const t = Math.max(0,Math.min(1,v))
-  return t*t*(3-2*t)
-}
+  function smooth(v) {
+    const t = Math.max(0,Math.min(1,v))
+    return t*t*(3-2*t)
+  }
 
-// Derive the whole camera pose from song time, even on a seek or a paused resize.
-function aim(row,t,fraction) {
-  const code = $('code'), stage = code.parentElement
-  const w = stage.clientWidth, h = stage.clientHeight
-  const line = row.el, value = line.lastChild
-  if (reduced.matches) {
-    code.style.transform = 'translateY('+Math.round(h*.6-line.offsetTop-line.offsetHeight/2)+'px)'
-    return
+  // Derive the whole camera pose from song time, even on a seek or a paused resize.
+  function aim(row,t,fraction) {
+    const stage = code.parentElement
+    const w = stage.clientWidth, h = stage.clientHeight
+    const line = row.el, value = line.lastChild
+    if (reduced.matches) {
+      code.style.transform = 'translateY('+Math.round(h*.6-line.offsetTop-line.offsetHeight/2)+'px)'
+      return
+    }
+    const scale = 1.04 + .085*Math.sin(t*1.13) + .04*Math.sin(t*.46)
+    const step = line.offsetHeight
+    const prev = rows[active-1]
+    const distance = prev?.start===row.start ? 2 : 1
+    const enter = active ? smooth((t-row.start)/Math.min(.48,(row.end-row.start)*.25)) : 1
+    const y = h*(.58+.045*Math.sin(t*.69)) - scale*(line.offsetTop+step*(.5-distance*(1-enter)))
+    // Anticipate the next glyph continuously instead of jumping one column at a time.
+    const cursor = (value.offsetLeft+value.offsetWidth+step*.36*fraction)*scale
+    const margin = w*((w<h ? .18 : .12)+.026*Math.cos(t*.73))
+    const overflow = cursor+margin-w*.73
+    const pan = (overflow+Math.hypot(overflow,w*.115))/2
+    const reset = active===rows.length-1 ? 0 : smooth(1-(row.end-t)/Math.min(.6,(row.end-row.start)*.14))
+    const x = margin-pan*(1-reset)
+    code.style.transform = 'translate3d('+x+'px,'+y+'px,0) scale('+scale+')'
+    value.style.setProperty('--pulse',.88+.12*Math.cos(t*8))
+    value.style.setProperty('--fade',1-reset)
   }
-  const scale = 1.04 + .085*Math.sin(t*1.13) + .04*Math.sin(t*.46)
-  const step = line.offsetHeight
-  const prev = rows[active-1]
-  const distance = prev?.start===row.start ? 2 : 1
-  const enter = active ? smooth((t-row.start)/Math.min(.48,(row.end-row.start)*.25)) : 1
-  const y = h*(.58+.045*Math.sin(t*.69)) - scale*(line.offsetTop+step*(.5-distance*(1-enter)))
-  // Anticipate the next glyph continuously instead of jumping one column at a time.
-  const cursor = (value.offsetLeft+value.offsetWidth+step*.36*fraction)*scale
-  const margin = w*((w<h ? .18 : .12)+.026*Math.cos(t*.73))
-  const overflow = cursor+margin-w*.73
-  const pan = (overflow+Math.hypot(overflow,w*.115))/2
-  const reset = active===rows.length-1 ? 0 : smooth(1-(row.end-t)/Math.min(.6,(row.end-row.start)*.14))
-  const x = margin-pan*(1-reset)
-  code.style.transform = 'translate3d('+x+'px,'+y+'px,0) scale('+scale+')'
-  value.style.setProperty('--pulse',.88+.12*Math.cos(t*8))
-  value.style.setProperty('--fade',1-reset)
-}
 
-function renderCode(t=audio.currentTime) {
-  if(!rows.length) return
-  const n = Math.max(0,rows.findLastIndex(row=>t>=row.start))
-  const row = rows[n]
-  const duration = Math.max(.01,row.end-row.start)
-  const phase = Math.max(0,(t-row.start)/duration)
-  const progress = reduced.matches ? 1 : Math.min(1,phase/Math.min(.80,6/duration))
-  const target = row.exact && !reduced.matches
-    ? Math.max(0,t-row.start) : progress*row.stops.at(-1)
-  const count = row.stops.findLastIndex(stop=>stop<=target)
-  const fraction = count===row.length ? 0 :
-    (target-row.stops[count])/(row.stops[count+1]-row.stops[count])
-  if(active!==n) {
-    rows.forEach((other,i)=>{
-      other.el.hidden = i>n || i<n-32
-      other.el.classList.toggle('current',i===n)
-      if(i<n && !other.el.hidden) {
-        write(other,other.length)
-        other.el.style.opacity = Math.max(.12,.76-(n-i)*.078)
-      } else other.el.style.opacity = ''
-    })
+  function renderCode(t=clock()) {
+    if(!rows.length) return
+    const n = Math.max(0,rows.findLastIndex(row=>t>=row.start))
+    const row = rows[n]
+    const duration = Math.max(.01,row.end-row.start)
+    const phase = Math.max(0,(t-row.start)/duration)
+    const progress = reduced.matches ? 1 : Math.min(1,phase/Math.min(.80,6/duration))
+    const target = row.exact && !reduced.matches
+      ? Math.max(0,t-row.start) : progress*row.stops.at(-1)
+    const count = row.stops.findLastIndex(stop=>stop<=target)
+    const fraction = count===row.length ? 0 :
+      (target-row.stops[count])/(row.stops[count+1]-row.stops[count])
+    if(active!==n) {
+      rows.forEach((other,i)=>{
+        other.el.hidden = i>n || i<n-32
+        other.el.classList.toggle('current',i===n)
+        if(i<n && !other.el.hidden) {
+          write(other,other.length)
+          other.el.style.opacity = Math.max(.12,.76-(n-i)*.078)
+        } else other.el.style.opacity = ''
+      })
+    }
+    if(active!==n || typed!==count) {
+      write(row,count)
+      active = n
+      typed = count
+      position.textContent = 'Ln '+(n+1)+', Col '+(count+1)
+    }
+    aim(row,t,fraction)
   }
-  if(active!==n || typed!==count) {
-    write(row,count)
-    active = n
-    typed = count
-    $('location').textContent = 'Ln '+(n+1)+', Col '+(count+1)
-  }
-  aim(row,t,fraction)
+  return {buildCode,renderCode,clear}
 }
+const studioEditor = createEditor($('code'),$('filename'),$('location'),()=>audio.currentTime)
+const buildCode = track=>studioEditor.buildCode(track,audio.duration)
+const renderCode = studioEditor.renderCode
 reduced.addEventListener('change',()=>renderCode())
 function resize(amount) {
   zoom = Math.max(60,Math.min(200,amount))
@@ -342,8 +355,7 @@ async function load(i,autoplay=false,position=0) {
   }
   if(id!==request) return
   autoplay = autoplay && !document.body.classList.contains('browsing')
-  rows = []
-  $('code').replaceChildren()
+  studioEditor.clear()
   $('song').textContent = track.title
   $('artist').textContent = track.artist
   $('track').style.setProperty('--hue',index*78+'deg')
