@@ -36,6 +36,7 @@ with sync_playwright() as playwright:
     page.click("#importDetail")
     expect(page.locator("#importContext")).to_contain_text("Heaven")
     expect(page.locator("#remember")).to_be_checked()
+    page.uncheck("#autoLyrics")
     page.set_input_files("#file", Path("music/medianoche.mp3"))
     page.fill("#lyrics", "[00:00.00] Mi prueba\n[00:06.00] Segundo verso")
     page.click("#add .primary")
@@ -62,6 +63,7 @@ with sync_playwright() as playwright:
 
     page.click("#upload")
     page.uncheck("#remember")
+    page.uncheck("#autoLyrics")
     page.set_input_files("#file", Path("music/orbita.mp3"))
     page.fill("#lyrics", "Prueba temporal")
     page.click("#add .primary")

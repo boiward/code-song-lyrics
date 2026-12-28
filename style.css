@@ -147,3 +147,9 @@ body.focus{padding:0;max-width:none}
 .remember input{width:17px;height:17px;margin:0;accent-color:var(--accent)}
 .help{font-size:13px}
 #importContext{overflow-wrap:anywhere}
+#importer{width:min(500px,94vw);max-height:94dvh;padding:22px}
+#importer p{margin:9px 0 14px}
+#lookupStatus{font-size:14px;color:#7fe5ca;overflow-wrap:anywhere}
+#lookupStatus:empty{display:none}
+#editions{font:14px Arial;width:100%;background:#242237;color:#eee;padding:10px;border:1px solid #46415c;border-radius:8px;margin-bottom:15px}
+#importer textarea{height:100px;margin-bottom:0}

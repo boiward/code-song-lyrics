@@ -17,7 +17,6 @@
   const cache = new Map()
   const query = $('query')
   let mode, term, items, current, controller, failure, loading
-  let retryAt = 0
   let studioReady = false, pendingTrack = -1
   let layout = 'grid'
   let database
@@ -153,7 +152,7 @@
     icon(action,isLocal?'play':'upload')
     $('localHint').textContent = isLocal
       ? 'Esta versión está vinculada a tu biblioteca local.'
-      : 'Vincula tu audio y tu letra a esta versión para ver la animación.'
+      : 'Elige tu audio y buscaremos la letra de esta versión en LRCLIB.'
   }
   $('importDetail').disabled = true
   studioLibrary.ready.then(()=>{
@@ -242,21 +241,8 @@
   async function search(text,signal) {
     const key = normalize(text)
     if(cache.has(key)) return cache.get(key)
-    if(Date.now()<retryAt) throw Error('Espera '+Math.ceil((retryAt-Date.now())/1000)+' s para volver a buscar.')
-    const url = new URL('https://lrclib.net/api/v2/search')
-    url.searchParams.set('q',text)
-    const response = await fetch(url,{signal,credentials:'omit',headers:{
-      'Lrclib-Client':'Lyricode v0.3 (https://github.com/boiward/code-song-lyrics)'
-    }})
-    if(response.status===429) {
-      const seconds = Math.max(1,Number(response.headers.get('Retry-After'))||60)
-      retryAt = Date.now()+seconds*1000
-      throw Error('Límite de LRCLIB alcanzado. Inténtalo en '+seconds+' s.')
-    }
-    if(!response.ok) throw Error('LRCLIB devolvió un error ('+response.status+').')
-    const data = await response.json()
-    if(!Array.isArray(data)) throw Error('LRCLIB cambió el formato de respuesta.')
-    const songs = data.filter(t=>t && Number.isSafeInteger(t.id) && field(t.trackName)).map(fromApi)
+    const data = await lrclib.search({q:text},signal)
+    const songs = data.filter(t=>field(t.trackName)).map(fromApi)
     const rank = s=>Number(normalize(s.title)===key)*4+Number(s.sync==='word')*2+Number(s.sync==='line')
     songs.sort((a,b)=>rank(b)-rank(a))
     if(cache.size>=30) cache.delete(cache.keys().next().value)
