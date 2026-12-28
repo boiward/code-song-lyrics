@@ -1,0 +1,45 @@
+# Lyricode
+
+Reproductor de letras que se escriben como JavaScript al ritmo de un audio. La interfaz, las dos demos instrumentales y el paisaje de píxeles se sirven como archivos estáticos. No requiere compilación, cuenta ni claves de API.
+
+## Probar la web
+
+Desde la raíz del repositorio, ejecuta `python3 -m http.server 3000 --bind 127.0.0.1` y abre el puerto 3000 en el navegador. La primera demo se muestra pausada a los 16 segundos. Pulsa el botón de pista anterior para volver al principio.
+
+- En **Biblioteca** puedes elegir entre *Medianoche* y *Órbita*. Lúmina es el nombre ficticio usado para las demos.
+- Con **Importar** puedes elegir un MP3 local y añadir un archivo LRC o TXT, o pegar la letra. Los archivos importados solo se usan en esa pestaña hasta que recargues.
+- La barra espaciadora reproduce o pausa cuando el foco está fuera de los botones. Usa **+** y **−** para cambiar el tamaño de la letra. El porcentaje restablece el zoom.
+- Pulsa **F** para ocultar los controles durante una grabación. Toca el editor o pulsa **Esc** para volver. Si el sistema tiene activada la reducción de movimiento, se muestra cada línea de golpe.
+
+## Sincronización
+
+Cada marca LRC inicia un verso. Guarda la letra en UTF-8 y usa una línea por verso.
+
+```text
+[00:00.00] Se apaga la ciudad
+[00:04.50] Y en el cristal del tren
+[00:09.00] La luna viaja al lado
+```
+
+Sin marcas de tiempo, el reproductor divide la duración entre el número de líneas. No analiza la voz. Para afinar el resultado, ajusta las marcas en un editor de texto y vuelve a importar. La posición del audio determina la escritura y el desplazamiento, incluso después de un salto.
+
+## Biblioteca pública y GitHub Pages
+
+1. Para añadir una pista permanente, copia un MP3 a `music/` y añade un objeto al array de `tracks.js`. Los tiempos de `lines` se expresan en segundos desde el inicio, en orden ascendente. Usa rutas relativas para que funcionen bajo la ruta del repositorio.
+
+   ```js
+   {
+     title: 'Mi canción',
+     artist: 'Mi nombre',
+     src: 'music/mi-cancion.mp3',
+     lines: [[0, 'Primer verso'], [4.5, 'Segundo verso']]
+   }
+   ```
+
+2. Publica únicamente archivos de audio y letras que tengas permiso para distribuir. Las pistas del repositorio serán accesibles para los visitantes. Puedes dejar las demos y usar la importación local para archivos privados.
+3. Sube el proyecto a la rama `main`. Desde una copia con el commit inicial y el remoto vacío ya configurado, el comando es `git push origin HEAD:main`.
+4. En GitHub, selecciona **Settings → Pages → Build and deployment → Deploy from a branch → main → / (root)** y guarda. Cuando termine el despliegue, GitHub indicará la URL del sitio.
+
+## Pruebas
+
+Con el servidor local en marcha, Python Playwright y Chromium instalados, ejecuta `python3 tests/smoke.py`. La prueba usa las demos para verificar el reproductor, los saltos, el zoom, el modo de enfoque y la importación local en dos tamaños de pantalla.

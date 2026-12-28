@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d0c14">
+<title>Lyricode</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="tracks.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1><svg viewBox="0 0 46 32" aria-hidden="true"><path d="m10 8-8 8 8 8M36 8l8 8-8 8M16 12v8m7-16v24m7-19v14"/></svg>Lyricode</h1>
+  <button id="library" data-icon="library">Biblioteca</button>
+  <button id="upload" data-icon="upload">Importar</button>
+  <i></i><button id="expand" data-icon="expand" title="Pantalla completa"></button>
+</header>
+<main>
+  <nav aria-label="Editor">
+    <div class="lights"><b></b><b></b><b></b></div>
+    <div class="tab"><strong>JS</strong><span id="filename"></span><b></b></div>
+    <button id="smaller" data-icon="minus" title="Reducir letra"></button>
+    <button id="zoom" title="Restablecer zoom">100%</button>
+    <button id="larger" data-icon="plus" title="Ampliar letra"></button>
+    <i></i><button id="focusMode" data-icon="focus" title="Modo enfoque (F)"></button>
+  </nav>
+  <section aria-label="Letra animada"><div id="scene"></div><div id="code"></div></section>
+  <footer>
+    <span data-icon="branch">main</span><span data-icon="check">0</span><span data-icon="warning">0</span>
+    <span id="location"></span><span>UTF-8</span><span data-icon="braces">JavaScript</span>
+  </footer>
+</main>
+<div class="player">
+  <button id="track" title="Elegir canción">
+    <span class="cover"></span><span><strong id="song"></strong><small id="artist"></small></span>
+  </button>
+  <div class="transport">
+    <div class="buttons">
+      <button id="shuffle" data-icon="shuffle" title="Aleatorio" aria-pressed="false"></button>
+      <button id="prev" data-icon="prev" title="Reiniciar o ir a la anterior"></button>
+      <button id="play" data-icon="play" title="Reproducir"></button>
+      <button id="next" data-icon="next" title="Siguiente"></button>
+      <button id="repeat" data-icon="repeat" title="Repetir canción" aria-pressed="false"></button>
+    </div>
+    <div class="timeline">
+      <time id="elapsed"></time>
+      <div class="wave"><canvas></canvas><input type="range" id="seek" aria-label="Posición" min="0" step=".01" value="0"></div>
+      <time id="duration"></time>
+    </div>
+  </div>
+  <div class="volume"><button id="mute" data-icon="volume" title="Silenciar"></button>
+    <input type="range" id="volume" min="0" max="1" value=".75" step=".01" aria-label="Volumen">
+  </div>
+</div>
+<audio preload="auto"></audio>
+<dialog id="list">
+  <form method="dialog"><button data-icon="close" title="Cerrar"></button></form>
+  <h2>Biblioteca</h2>
+  <div id="tracks"></div>
+</dialog>
+<dialog id="importer">
+  <form method="dialog"><button data-icon="close" title="Cerrar"></button></form>
+  <h2>Importar canción</h2>
+  <p>Los archivos se quedan en este dispositivo y se eliminan de la lista al recargar.</p>
+  <form id="add">
+    <label>Audio<input id="file" type="file" accept="audio/*" required></label>
+    <label>Letra (.lrc o .txt)<input id="lrc" type="file" accept=".lrc,.txt"></label>
+    <textarea id="lyrics" required aria-label="Letra" placeholder="También puedes pegar la letra aquí…&#10;[00:01.00] Se enciende la ciudad&#10;[00:04.50] Y tú sigues aquí"></textarea>
+    <p>Usa marcas [mm:ss.xx] para sincronizar. Sin marcas, las líneas se reparten por igual.</p>
+    <p role="alert" id="error"></p>
+    <button class="primary">Añadir a la biblioteca</button>
+  </form>
+</dialog>
+<div id="notice" role="status" hidden></div>
+</body>
+</html>
