@@ -21,6 +21,12 @@ Cada marca LRC inicia un verso. Guarda la letra en UTF-8 y usa una línea por ve
 [00:09.00] La luna viaja al lado
 ```
 
+Para sincronizar palabra por palabra, añade una marca `<mm:ss.xx>` antes de cada palabra. La primera debe coincidir con el inicio del verso. La marca final es opcional y permite terminar la escritura antes de una pausa instrumental.
+
+```text
+[00:00.00]<00:00.00>Se <00:00.35>apaga <00:01.10>la <00:01.40>ciudad<00:02.20>
+```
+
 Sin marcas de tiempo, el reproductor divide la duración entre el número de líneas. No analiza la voz. Para afinar el resultado, ajusta las marcas en un editor de texto y vuelve a importar. La posición del audio determina la escritura y el desplazamiento, incluso después de un salto.
 
 ## Biblioteca pública y GitHub Pages

@@ -49,7 +49,18 @@ function parseLyrics(text) {
     if (!words || /^\[(ar|ti|al|by|offset|length|re|ve):/i.test(words)) continue
     const stamps = [...line.matchAll(pattern)]
     if (!stamps.length) plain.push(words)
-    for (const [,m,s] of stamps) timed.push([Number(m)*60+Number(s),words])
+    // Enhanced LRC supports absolute word cues and an optional end cue.
+    const marker = /<(\d+):([0-5]\d(?:\.\d+)?)>/g
+    const cues = [...words.matchAll(marker)].map(([,m,s])=>Number(m)*60+Number(s))
+    const clean = words.replace(marker,'').trim()
+    if (!clean) continue
+    for (const [,m,s] of stamps) {
+      const start = Number(m)*60+Number(s)
+      const count = clean.split(/\s+/).length
+      const usable = stamps.length===1 && (cues.length===count || cues.length===count+1)
+        && cues[0]===start && cues.every((t,i)=>!i || t>cues[i-1])
+      timed.push([start,clean,usable ? cues : null])
+    }
   }
   if (timed.length && plain.length) throw Error('Faltan marcas de tiempo en algunas líneas.')
   if (timed.length) return {lines:timed.sort((a,b)=>a[0]-b[0])}
@@ -82,6 +93,32 @@ const letters = text => segmenter
   ? Array.from(segmenter.segment(text), part => part.segment)
   : Array.from(text)
 
+// Locate the original words inside the decorative punctuation, then map
+// character weights to seconds between consecutive vocal attacks.
+function wordStops(stops, text, words, cues, end) {
+  if (!cues || cues.at(-1)>end) return null
+  const offsets = []
+  let pos = 0
+  for (const word of words.split(/\s+/)) {
+    const at = text.indexOf(word,pos)
+    if (at<0) return null
+    offsets.push(letters(text.slice(0,at)).length)
+    pos = at+word.length
+  }
+  offsets[0] = 0
+  offsets.push(stops.length-1)
+  const times = [0]
+  for (let i=0;i<offsets.length-1;i++) {
+    const from = offsets[i], to = offsets[i+1]
+    const span = (cues[i+1] ?? Math.min(end,cues[i]+.65))-cues[i]
+    for (let j=from+1;j<=to;j++) {
+      const weight = (stops[j]-stops[from])/(stops[to]-stops[from])
+      times.push(cues[i]-cues[0]+span*weight)
+    }
+  }
+  return times
+}
+
 function buildCode(track) {
   const name = track.title.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
     .replace(/[^a-z0-9]+/g,'_') || 'song'
@@ -89,7 +126,7 @@ function buildCode(track) {
   const lines = track.lines || track.plain.map((line,i)=>[audio.duration*i/track.plain.length,line])
   rows = []
   $('code').replaceChildren()
-  function add(tokens,start,end,indent=false) {
+  function add(tokens,start,end,indent=false,words,cues) {
     const el = document.createElement('div')
     el.className = indent ? 'line indent' : 'line'
     el.innerHTML = '<span class="num"></span><div class="value"></div>'
@@ -108,12 +145,13 @@ function buildCode(track) {
       return {span,chars}
     })
     $('code').append(el)
-    rows.push({el,parts,stops,length:stops.length-1,start,end})
+    const times = wordStops(stops,tokens.map(token=>token[1]).join(''),words,cues,end)
+    rows.push({el,parts,stops:times || stops,length:stops.length-1,start,end,exact:!!times})
   }
   if(lines[0][0]>0) add([['comment','// '+track.title]],0,lines[0][0])
-  lines.forEach(([start,words],i)=>{
+  lines.forEach(([start,words,cues],i)=>{
     if(i%8===4) add([['punct','}']],start,start)
-    add(stylize(words,i),start,lines[i+1]?.[0]??audio.duration,i%8>0 && i%8<4)
+    add(stylize(words,i),start,lines[i+1]?.[0]??audio.duration,i%8>0 && i%8<4,words,cues)
   })
   active = typed = -1
   renderCode()
@@ -166,7 +204,8 @@ function renderCode(t=audio.currentTime) {
   const duration = Math.max(.01,row.end-row.start)
   const phase = Math.max(0,(t-row.start)/duration)
   const progress = reduced.matches ? 1 : Math.min(1,phase/Math.min(.80,6/duration))
-  const target = progress*row.stops.at(-1)
+  const target = row.exact && !reduced.matches
+    ? Math.max(0,t-row.start) : progress*row.stops.at(-1)
   const count = row.stops.findLastIndex(stop=>stop<=target)
   const fraction = count===row.length ? 0 :
     (target-row.stops[count])/(row.stops[count+1]-row.stops[count])
