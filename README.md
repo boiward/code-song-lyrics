@@ -2,7 +2,9 @@
 
 Buscador de canciones y reproductor de letras con estética de editor de código. Las palabras de cada verso se combinan con operadores, puntos y paréntesis decorativos. La cámara sigue el cursor, varía el zoom y vuelve al margen al cambiar de verso. La interfaz y las dos demos instrumentales se sirven como archivos estáticos. No requiere compilación, cuenta ni claves de API.
 
-## Probar la web
+[Abrir Discover](https://boiward.github.io/code-song-lyrics/) · [Probar las demos en Studio](https://boiward.github.io/code-song-lyrics/#studio)
+
+## Probar la web en local
 
 Desde la raíz del repositorio, ejecuta `python3 -m http.server 3000 --bind 127.0.0.1` y abre el puerto 3000 en el navegador.
 
@@ -11,14 +13,16 @@ Desde la raíz del repositorio, ejecuta `python3 -m http.server 3000 --bind 127.
 - Busca por título, artista o álbum y pulsa Intro. El navegador envía solo la búsqueda y la identificación del cliente a [LRCLIB v2](https://lrclib.net/docs#api-v2-beta), que devuelve hasta 20 fichas por consulta. La API es experimental y puede limitar las peticiones. No hace falta una cuenta, clave o servidor intermediario.
 - Las seis destacadas se incluyen como una selección fija de metadatos. Las ilustraciones son originales de Lyricode y se reutilizan en el catálogo. Cada ficha indica qué sincronización reporta LRCLIB para esa versión. Compara la duración con tu grabación.
 - El corazón guarda los metadatos de la versión en IndexedDB para ese navegador y origen. Borrar los datos del sitio elimina la selección. Si IndexedDB no está disponible, los favoritos solo duran la sesión.
-- Discover no descarga letras ni reproduce audio externo. En la ficha puedes buscar otras versiones o abrir el importador de Studio. Los archivos que elijas se quedan en tu dispositivo.
+- Pulsa **Importar en Studio** en una ficha para vincular tu audio y tu letra a esa versión. La próxima vez que abras la misma ficha en ese navegador, pulsa **Reproducir en Studio**. Discover consulta metadatos y no descarga las letras.
+- También puedes pulsar **YouTube**, pegar un enlace de un vídeo propio o autorizado y pulsar **Abrir**. Solo entonces se carga el reproductor de YouTube en modo de privacidad mejorada. Si el vídeo no permite la reproducción integrada, usa **Abrir en YouTube**. Al abrir la web como archivo local solo se ofrece el enlace externo. La animación de Studio usa audio local y funciona por separado.
 
 ### Studio
 
 Abre **Studio** para usar el reproductor. La primera demo se muestra pausada a los 34 segundos. Pulsa el botón de pista anterior para volver al principio.
 
 - En **Biblioteca** puedes elegir entre *Medianoche* y *Órbita*. Lúmina es el nombre ficticio usado para las demos.
-- Con **Importar** puedes elegir un MP3 local y añadir un archivo LRC o TXT, o pegar la letra. Los archivos importados solo se usan en esa pestaña hasta que recargues.
+- Con **Importar** puedes elegir un MP3 local y añadir un archivo LRC o TXT, o pegar la letra. Por defecto, el audio y la letra se guardan en IndexedDB en este navegador. Desmarca **Guardar audio y letra en este navegador** para usarlos solo hasta que recargues o cierres la pestaña.
+- Desde **Biblioteca** puedes quitar una canción sin borrar el archivo original. Los archivos importados no se envían a GitHub ni a otros servicios. Si cambias de navegador o de sitio tendrás que importarlos de nuevo. Conserva tus originales porque el navegador puede eliminar los datos guardados.
 - La barra espaciadora reproduce o pausa cuando el foco está fuera de los botones. Usa **+** y **−** para cambiar el tamaño de la letra. El porcentaje restablece el zoom.
 - Pulsa **F** para ocultar los controles durante una grabación. Para grabar en vertical, usa una ventana de proporción 9:16 o gira el móvil en vertical. Toca el editor o pulsa **Esc** para volver. Si el sistema tiene activada la reducción de movimiento, se muestra cada línea completa y se desactiva el movimiento de cámara.
 
@@ -54,12 +58,11 @@ Sin marcas de tiempo, el reproductor divide la duración entre el número de lí
    ```
 
 2. Publica únicamente archivos de audio y letras que tengas permiso para distribuir. Las pistas del repositorio serán accesibles para los visitantes. Puedes dejar las demos y usar la importación local para archivos privados.
-3. Sube el proyecto a la rama `main`. Desde una copia con el commit inicial y el remoto vacío ya configurado, el comando es `git push origin HEAD:main`.
-4. En GitHub, selecciona **Settings → Pages → Build and deployment → Deploy from a branch → main → / (root)** y guarda. Cuando termine el despliegue, GitHub indicará la URL del sitio.
+3. GitHub Pages publica la raíz de la rama `main` de este repositorio en cada actualización. Puedes consultar el estado del despliegue en [Actions](https://github.com/boiward/code-song-lyrics/actions).
 
 ## Pruebas
 
-Con el servidor local en marcha, Python Playwright y Chromium instalados, ejecuta `python3 tests/discover.py` para comprobar el buscador con respuestas controladas. Añade `--live` para consultar las tres canciones de Persona en LRCLIB. Para Studio, ejecuta `python3 tests/smoke.py`. La prueba usa las demos para verificar el reproductor, los saltos, el zoom, el modo de enfoque y la importación local en dos tamaños de pantalla.
+Con el servidor local en marcha, Python Playwright y Chromium instalados, ejecuta `python3 tests/discover.py` para comprobar el buscador con respuestas controladas. Añade `--live` para consultar las tres canciones de Persona en LRCLIB. Para Studio, ejecuta `python3 tests/smoke.py`. La prueba usa las demos para verificar el reproductor, los saltos, el zoom, el modo de enfoque y la importación local en dos tamaños de pantalla. Ejecuta `python3 tests/player.py` para comprobar la vinculación de fichas, la persistencia, el borrado y la integración de vídeo con una respuesta simulada.
 
 ## Versión portátil
 

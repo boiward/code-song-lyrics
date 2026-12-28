@@ -105,14 +105,11 @@ header a:hover{color:#fff}
 #empty h3{font-size:19px;margin:13px 0 0}
 #empty p{margin:8px auto 16px;max-width:400px}
 #empty button,#likeDetail{background:#302646;color:#ceb2ff}
-#details{overflow-wrap:anywhere}
-#detailArt{width:110px;margin-bottom:20px}
 #titleDetail{margin-bottom:6px}
-#byline{margin:0 0 14px}
+#byline{margin:0 0 14px;line-height:1.4}
 #actions{gap:10px}
 #otherVersions{flex:1}
 #likeDetail{height:42px;width:44px}
-#importDetail{width:100%;margin-top:10px}
 #discover [hidden]{display:none}
 @media(max-width:1100px){
   body.browsing{padding:0 4vw}
@@ -179,4 +176,42 @@ header a:hover{color:#fff}
   #toStudio{padding:7px}
   #search>span{display:none}
   .list time{display:none}
+}
+
+/* Source selection and the official, unobstructed video player. */
+#details{width:min(580px,94vw);padding:26px;overflow-wrap:anywhere}
+.detailHead,.playerChoices,#videoLink{display:flex;align-items:center;gap:16px}
+.detailHead{margin-bottom:24px}
+.detailMeta{min-width:0}
+#detailArt{margin:0;flex:none;width:110px}
+.playerChoices{gap:12px}
+.playerChoices button,#actions button,#videoLink button{font-size:14px;height:44px;border-radius:10px;font-weight:600}
+#details #importDetail{margin:0;background:#b28aff;color:#17112b;flex:1}
+#showVideo,#actions .primary,#videoLink button{background:#2b293d;color:#e9e5ff}
+#showVideo{padding-inline:18px}
+#showVideo svg{color:#ff7990}
+#showVideo[aria-expanded=true],#showVideo:hover,#actions .primary:hover,#videoLink button:hover{background:#443660}
+#details #importDetail:hover{background:#c5a6ff}
+#localHint,#videoPanel p{font-size:13px}
+#videoPanel{border-top:1px solid #37364a;padding-bottom:16px}
+#videoLink{gap:10px}
+#videoLink input{margin:0;padding:12px;background:#10101a;border:1px solid #4b465e;border-radius:9px;min-width:0;cursor:text}
+#videoLink button{flex:none;padding-inline:18px}
+#videoError:not(:empty),#libraryError:not(:empty){color:#ffabbf}
+#videoError:empty,#libraryError:empty{display:none}
+#embed iframe{margin:16px 0 10px;display:block;width:100%;min-width:200px;min-height:200px;aspect-ratio:16/9;border:none}
+#watch{font-size:14px;color:#c7abff}
+#actions{padding-top:15px;border-top:1px solid #37364a}
+@media(max-width:510px){
+  #details{padding:16px}
+  #detailArt{width:70px}
+  .detailHead{gap:10px;align-items:flex-start}
+  #titleDetail{margin-top:0;font-size:18px}
+  #byline{font-size:13px}
+  .playerChoices{gap:8px}
+  .playerChoices button,#actions button{font-size:13px;padding:7px;gap:5px}
+  .playerChoices svg{width:16px}
+}
+@media(max-width:365px){
+  .playerChoices{display:grid;grid-template-columns:1fr}
 }

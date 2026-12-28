@@ -4,6 +4,8 @@ const audio = document.querySelector('audio')
 const canvas = document.querySelector('canvas')
 const ctx = canvas.getContext('2d')
 const icons = {
+  video:'M21 6Q23 12 21 18Q12 20 3 18Q1 12 3 6Q12 4 21 6ZM10 9l5 3-5 3Z',
+  trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
   compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM16.5 7.5l-2.8 6.2-6.2 2.8 2.8-6.2z',
   heart:'M12 21 3.6 12.7C-2.2 6.6 6.1-.6 12 5.7 17.9-.6 26.2 6.6 20.4 12.7Z',
   search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5.4 5.4',
@@ -339,6 +341,7 @@ async function load(i,autoplay=false,position=0) {
     } catch { /* Fall back to native playback. */ }
   }
   if(id!==request) return
+  autoplay = autoplay && !document.body.classList.contains('browsing')
   rows = []
   $('code').replaceChildren()
   $('song').textContent = track.title
@@ -392,51 +395,6 @@ audio.onvolumechange = ()=>{
   $('volume').value = muted?0:audio.volume
 }
 audio.volume = .75
-$('library').onclick = $('track').onclick = ()=>{
-  $('tracks').replaceChildren()
-  tracks.forEach((track,i)=>{
-    const button = document.createElement('button')
-    button.innerHTML = '<span class="cover"></span>'
-    button.style.setProperty('--hue',i*78+'deg')
-    button.append(track.title+' — '+track.artist)
-    button.setAttribute('aria-pressed',i===index)
-    button.onclick = ()=>{ $('list').close(); load(i,true) }
-    $('tracks').append(button)
-  })
-  $('list').showModal()
-}
-$('upload').onclick = ()=>$('importer').showModal()
-$('lrc').onchange = async ()=>{
-  const file = $('lrc').files[0]
-  if(file) $('lyrics').value = await file.text()
-}
-$('add').onsubmit = async event=>{
-  event.preventDefault()
-  const file = $('file').files[0]
-  const src = URL.createObjectURL(file)
-  const submit = $('add').querySelector('button')
-  submit.disabled = true
-  try {
-    const lyrics = parseLyrics($('lyrics').value)
-    const probe = new Audio()
-    await new Promise((resolve,reject)=>{
-      probe.onloadedmetadata = resolve
-      probe.onerror = ()=>reject(Error('El navegador no reconoce este audio. Prueba con un MP3.'))
-      probe.src = src
-    })
-    if(!Number.isFinite(probe.duration) || lyrics.lines?.at(-1)[0]>=probe.duration)
-      throw Error('Comprueba la duración y los tiempos de la letra.')
-    tracks.push({title:file.name.replace(/\.[^.]*$/,''),artist:'Local',src,...lyrics})
-  } catch(e) {
-    URL.revokeObjectURL(src)
-    $('error').textContent = e.message
-    return
-  } finally { submit.disabled=false }
-  $('error').textContent = ''
-  $('importer').close()
-  $('add').reset()
-  load(tracks.length-1)
-}
 document.addEventListener('keydown',e=>{
   if(document.body.classList.contains('browsing') || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return
   if(e.key==='Escape' && document.body.classList.contains('focus')) focusMode()

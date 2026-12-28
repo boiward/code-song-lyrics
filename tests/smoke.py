@@ -40,7 +40,7 @@ with sync_playwright() as playwright:
     page.click("#play")
     page.set_viewport_size({"width": 390, "height": 844})
     page.click("#library")
-    page.locator("#tracks button").first.click()
+    page.locator("#tracks .pick").first.click()
     page.wait_for_function("audio.duration > 70 && !audio.paused")
     page.click("#play")
     page.keyboard.press("f")
@@ -94,8 +94,8 @@ with sync_playwright() as playwright:
     seek(45)
     assert "Segunda" in page.inner_text(".current")
     page.click("#library")
-    assert page.locator("#tracks button").count() == 4
-    page.locator("#tracks button").first.click()
+    assert page.locator("#tracks .pick").count() == 4
+    page.locator("#tracks .pick").first.click()
     page.wait_for_function("!audio.paused && audio.currentTime > 0")
     assert page.inner_text("#song") == "Medianoche"
     assert page.evaluate("document.body.scrollWidth <= innerWidth")

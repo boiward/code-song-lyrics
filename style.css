@@ -138,3 +138,12 @@ body.focus{padding:0;max-width:none}
   .timeline{bottom:6px}
 }
 .line[hidden]{display:none}
+.libraryItem,.remember{display:flex;align-items:center;gap:8px}
+.trackLabel{min-width:0;line-height:1.3}
+.libraryItem .pick{min-width:0}
+#tracks .remove{flex:none;width:40px;color:#b8afcb}
+#tracks .remove:hover{background:#ff95ac14;color:#ff95ac}
+.remember{font-size:14px;cursor:pointer}
+.remember input{width:17px;height:17px;margin:0;accent-color:var(--accent)}
+.help{font-size:13px}
+#importContext{overflow-wrap:anywhere}

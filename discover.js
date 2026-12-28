@@ -18,7 +18,7 @@
   const query = $('query')
   let mode, term, items, current, controller, failure, loading
   let retryAt = 0
-  let studioReady = false
+  let studioReady = false, pendingTrack = -1
   let layout = 'grid'
   let database
   const normalize = s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim()
@@ -96,6 +96,71 @@
     icon(tag,song.sync)
     return tag
   }
+  function videoId(value) {
+    let url
+    try {url = new URL(value)} catch {return null}
+    if(url.protocol!=='https:' || url.username || url.password || url.port) return null
+    let id
+    if(url.hostname==='youtu.be') id = url.pathname.slice(1)
+    else if(['www.youtube.com','youtube.com','m.youtube.com','www.youtube-nocookie.com'].includes(url.hostname)) {
+      if(url.pathname==='/watch') id = url.searchParams.get('v')
+      else id = url.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)\/?$/)?.[1]
+    }
+    return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null
+  }
+  function videoPanel(show) {
+    $('showVideo').setAttribute('aria-expanded',show)
+    $('videoPanel').hidden = !show
+    $('embed').replaceChildren()
+    $('videoError').textContent = ''
+    $('watch').hidden = true
+    $('videoLink').reset()
+    if(show) $('videoUrl').focus()
+  }
+  $('showVideo').onclick = ()=>videoPanel($('videoPanel').hidden)
+  $('details').onclose = ()=>videoPanel(false)
+  $('videoLink').onsubmit = event=>{
+    event.preventDefault()
+    const id = videoId($('videoUrl').value.trim())
+    $('embed').replaceChildren()
+    $('watch').hidden = true
+    $('videoError').textContent = ''
+    if(!id) {
+      $('videoError').textContent = 'Introduce un enlace HTTPS de YouTube a un vídeo concreto.'
+      return
+    }
+    $('watch').href = 'https://www.youtube.com/watch?v='+id
+    $('watch').hidden = false
+    if(location.protocol==='file:') {
+      $('videoError').textContent = 'El reproductor integrado requiere un sitio web. Puedes abrir el vídeo en YouTube.'
+      return
+    }
+    const frame = document.createElement('iframe')
+    frame.title = 'Vídeo de YouTube'
+    frame.referrerPolicy = 'strict-origin-when-cross-origin'
+    frame.allowFullscreen = true
+    frame.allow = 'encrypted-media; picture-in-picture'
+    frame.src = 'https://www.youtube-nocookie.com/embed/'+id
+    $('embed').append(frame)
+    frame.scrollIntoView({block:'nearest'})
+  }
+
+  function refreshSource() {
+    if(!current) return
+    const isLocal = studioLibrary.linked(current.id)>=0
+    const action = $('importDetail')
+    action.textContent = isLocal ? 'Reproducir en Studio' : 'Importar en Studio'
+    icon(action,isLocal?'play':'upload')
+    $('localHint').textContent = isLocal
+      ? 'Esta versión está vinculada a tu biblioteca local.'
+      : 'Vincula tu audio y tu letra a esta versión para ver la animación.'
+  }
+  $('importDetail').disabled = true
+  studioLibrary.ready.then(()=>{
+    refreshSource()
+    $('importDetail').disabled = false
+  })
+
   function openSong(song) {
     current = song
     $('titleDetail').textContent = song.title
@@ -103,6 +168,7 @@
     $('syncDetail').replaceChildren(badge(song))
     art($('detailArt'),song)
     likeState($('likeDetail'),song)
+    refreshSource()
     $('details').showModal()
   }
   function card(song) {
@@ -200,6 +266,9 @@
   async function route() {
     controller?.abort()
     if($('details').open) $('details').close()
+    for(const dialog of [$('importer'),$('list')]) {
+      if(dialog.open && !location.hash.startsWith('#studio')) dialog.close()
+    }
     const [path,params] = location.hash.slice(1).split('?')
     mode = ['studio','favoritos'].includes(path) ? path : 'discover'
     term = mode==='discover' ? (new URLSearchParams(params).get('q')||'').trim().slice(0,120) : ''
@@ -207,7 +276,14 @@
     document.body.classList.toggle('browsing',mode!=='studio')
     window.scrollTo(0,0)
     if(mode==='studio'){
-      if(!studioReady) { studioReady=true; load(0,false,34.2) }
+      if(pendingTrack>=0) {
+        studioReady = true
+        load(pendingTrack,true)
+        pendingTrack = -1
+      } else if(!studioReady) {
+        studioReady = true
+        load(0,false,34.2)
+      }
       return
     }
     audio.pause()
@@ -264,8 +340,9 @@
   }
   $('importDetail').onclick = ()=>{
     $('details').close()
+    pendingTrack = studioLibrary.linked(current.id)
     location.hash='studio'
-    $('importer').showModal()
+    if(pendingTrack<0) studioLibrary.openImporter(current)
   }
   window.addEventListener('hashchange',route)
   route()
