@@ -1,15 +1,15 @@
 # Lyricode
 
-Reproductor de letras que se escriben como JavaScript al ritmo de un audio. La interfaz, las dos demos instrumentales y el paisaje de píxeles se sirven como archivos estáticos. No requiere compilación, cuenta ni claves de API.
+Reproductor de letras con estética de editor de código. Las palabras de cada verso se combinan con operadores, puntos y paréntesis decorativos. La cámara sigue el cursor, varía el zoom y vuelve al margen al cambiar de verso. La interfaz y las dos demos instrumentales se sirven como archivos estáticos. No requiere compilación, cuenta ni claves de API.
 
 ## Probar la web
 
-Desde la raíz del repositorio, ejecuta `python3 -m http.server 3000 --bind 127.0.0.1` y abre el puerto 3000 en el navegador. La primera demo se muestra pausada a los 16 segundos. Pulsa el botón de pista anterior para volver al principio.
+Desde la raíz del repositorio, ejecuta `python3 -m http.server 3000 --bind 127.0.0.1` y abre el puerto 3000 en el navegador. La primera demo se muestra pausada a los 34 segundos. Pulsa el botón de pista anterior para volver al principio.
 
 - En **Biblioteca** puedes elegir entre *Medianoche* y *Órbita*. Lúmina es el nombre ficticio usado para las demos.
 - Con **Importar** puedes elegir un MP3 local y añadir un archivo LRC o TXT, o pegar la letra. Los archivos importados solo se usan en esa pestaña hasta que recargues.
 - La barra espaciadora reproduce o pausa cuando el foco está fuera de los botones. Usa **+** y **−** para cambiar el tamaño de la letra. El porcentaje restablece el zoom.
-- Pulsa **F** para ocultar los controles durante una grabación. Toca el editor o pulsa **Esc** para volver. Si el sistema tiene activada la reducción de movimiento, se muestra cada línea de golpe.
+- Pulsa **F** para ocultar los controles durante una grabación. Para grabar en vertical, usa una ventana de proporción 9:16 o gira el móvil en vertical. Toca el editor o pulsa **Esc** para volver. Si el sistema tiene activada la reducción de movimiento, se muestra cada línea completa y se desactiva el movimiento de cámara.
 
 ## Sincronización
 

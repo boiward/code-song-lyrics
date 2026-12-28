@@ -11,12 +11,16 @@ with sync_playwright() as playwright:
     page.goto("http://127.0.0.1:3000/")
     page.wait_for_selector(".current")
     page.click("#play")
-    page.wait_for_function("audio.currentTime > 17 && !audio.paused", timeout=5000)
+    page.wait_for_function("audio.currentTime > 34.5 && !audio.paused", timeout=5000)
     page.click("#play")
     assert page.evaluate("audio.paused")
 
     def seek(second):
-        page.locator("#seek").fill(str(second))
+        slider = page.locator("#seek")
+        if slider.is_visible():
+            slider.fill(str(second))
+        else:
+            page.evaluate("t => { audio.currentTime = t }", second)
         page.wait_for_function("!audio.seeking")
 
     seek(39)
@@ -35,6 +39,27 @@ with sync_playwright() as playwright:
     assert page.inner_text("#song") == "Órbita"
     page.click("#play")
     page.set_viewport_size({"width": 390, "height": 844})
+    page.click("#library")
+    page.locator("#tracks button").first.click()
+    page.wait_for_function("audio.duration > 70 && !audio.paused")
+    page.click("#play")
+    page.keyboard.press("f")
+    assert not page.is_visible(".player")
+    seek(18.9)
+    assert page.inner_text(".current .fn").startswith("Qué")
+    before = page.locator("#code").evaluate("el => el.style.transform")
+    seek(21.8)
+    assert page.inner_text(".current .value") == "Quédate(un poco más);"
+    assert page.locator("#code").evaluate("el => el.style.transform") != before
+    assert page.locator(".current .value").bounding_box()["x"] < 100
+    seek(18.9)
+    assert page.locator("#code").evaluate("el => el.style.transform") == before
+    page.emulate_media(reduced_motion="reduce")
+    page.wait_for_function("document.querySelector('.current .value').textContent.includes('más')")
+    assert "scale" not in page.locator("#code").evaluate("el => el.style.transform")
+    page.emulate_media(reduced_motion="no-preference")
+    page.mouse.click(120,730)
+    assert page.is_visible(".player")
     page.click("#upload")
     page.set_input_files("#file", Path("music/orbita.mp3"))
     page.fill("#lyrics", "[01:40.00] Fuera de tiempo")

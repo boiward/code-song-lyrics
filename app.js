@@ -57,55 +57,68 @@ function parseLyrics(text) {
   throw Error('Añade al menos un verso.')
 }
 
-// Each row contains styled fragments. User text only enters the DOM as text.
+// The words are the tokens. Keep the lyric's order and vary the punctuation.
+function stylize(text, i) {
+  const words = text.trim().split(/\s+/)
+  const first = words[0], rest = words.slice(1).join(' ')
+  if (!rest) return [['fn',first],['punct',';']]
+  const last = words.at(-1)
+  const head = words.slice(0,-1).join(' ')
+  switch (i%8) {
+    case 0: return [['key',first+' '],['',words.slice(1,-1).join(' ') + (words.length>2?' ':'')],['fn',last],['punct',' {']]
+    case 1: return [['fn',first],['punct','('],['',rest],['punct',');']]
+    case 2: return [['comment','// '+text]]
+    case 3: return [['',first],['punct','.'],['fn',words[1]],['punct','('],['',words.slice(2).join(' ')],['punct',');']]
+    case 4: return [['fn',first],['punct','('],['',rest],['punct',');']]
+    case 5: return [['',head],['key',' => '],['fn',last],['punct',';']]
+    case 6: return [['comment','// '+text]]
+    case 7: return [['',head],['key',' && '],['fn',last],['punct',';']]
+  }
+}
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null
+const letters = text => segmenter
+  ? Array.from(segmenter.segment(text), part => part.segment)
+  : Array.from(text)
+
 function buildCode(track) {
   const name = track.title.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
-    .replace(/[^a-z0-9]+/g,'_').replace(/^\d/,'_$&') || 'song'
+    .replace(/[^a-z0-9]+/g,'_') || 'song'
   $('filename').textContent = name+'.js'
   const lines = track.lines || track.plain.map((line,i)=>[audio.duration*i/track.plain.length,line])
   rows = []
   $('code').replaceChildren()
-  function add(tokens,start=-1,end=0) {
+  function add(tokens,start,end,indent=false) {
     const el = document.createElement('div')
-    el.className = 'line'
+    el.className = indent ? 'line indent' : 'line'
     el.innerHTML = '<span class="num"></span><div class="value"></div>'
-    el.firstChild.textContent = rows.length+1
-    let length = 0
+    el.firstChild.textContent = String(rows.length+1).padStart(2,'0')
+    const stops = [0]
     const parts = tokens.map(([color,text])=>{
       const span = document.createElement('span')
       span.className = color
       el.lastChild.append(span)
-      const chars = Array.from(text)
-      length += chars.length
-      if (start<0) span.textContent = text
+      const chars = letters(text)
+      // Longer gaps after words give the cursor a natural typing rhythm.
+      for (const char of chars) {
+        const weight = /\s/.test(char) ? 1.95 : /[();.{}]/.test(char) ? .48 : 1
+        stops.push(stops.at(-1)+weight)
+      }
       return {span,chars}
     })
     $('code').append(el)
-    rows.push({el,parts,length,start,end})
+    rows.push({el,parts,stops,length:stops.length-1,start,end})
   }
-  add([['comment','// '+track.title+' — '+track.artist]])
-  add([])
-  add([['key','async function '],['fn',name],['brace','() {']])
-  const verbs = ['sing','echo','whisper','sing']
+  if(lines[0][0]>0) add([['comment','// '+track.title]],0,lines[0][0])
   lines.forEach(([start,words],i)=>{
-    if(i && i%4===0) add([])
-    const tokens = i%4===0
-      ? [['key','  const '],['var','verse'+(1+i/4)],['',' = '],['str',JSON.stringify(words)],['',';']]
-      : [['key','  await '],['fn',verbs[i%4]],['brace','('],['str',JSON.stringify(words)],['brace',')'],['',';']]
-    add(tokens,start,lines[i+1]?.[0]??audio.duration)
+    if(i%8===4) add([['punct','}']],start,start)
+    add(stylize(words,i),start,lines[i+1]?.[0]??audio.duration,i%8>0 && i%8<4)
   })
-  add([['brace','}']],audio.duration-.12,audio.duration)
   active = typed = -1
   renderCode()
 }
 
-function centerLine() {
-  const code = $('code'), line = rows[active]?.el
-  if(!line) return
-  const height = code.parentElement.clientHeight
-  const shift = Math.max(0,line.offsetTop+line.offsetHeight-height*.78)
-  code.style.transform = 'translateY(-'+Math.round(shift)+'px)'
-}
 function write(row,count) {
   for (const {span,chars} of row.parts) {
     const next = chars.slice(0,Math.max(0,count)).join('')
@@ -113,43 +126,76 @@ function write(row,count) {
     count -= chars.length
   }
 }
-function renderCode() {
-  if(!rows.length) return
-  const t = audio.currentTime
-  let n = rows.findLastIndex(row=>row.start>=0 && t>=row.start)
-  if(n<0) n=2
-  const row = rows[n]
-  const progress = row.start<0 || matchMedia('(prefers-reduced-motion: reduce)').matches
-    ? 1 : Math.min(1,(t-row.start)/Math.max(.01,Math.min(5,(row.end-row.start)*.84)))
-  // Type the syntax quickly so the listener sees the lyric near the cue.
-  const quote = row.parts.findIndex(part=>part.span.className==='str')
-  let count = Math.floor(progress*row.length)
-  if (quote>=0 && progress<1) {
-    const prefix = row.parts.slice(0,quote).reduce((sum,part)=>sum+part.chars.length,1)
-    count = Math.floor(progress<.1 ? prefix*progress*10 :
-      prefix+(row.length-prefix)*(progress-.1)/.9)
+
+function smooth(v) {
+  const t = Math.max(0,Math.min(1,v))
+  return t*t*(3-2*t)
+}
+
+// Derive the whole camera pose from song time, even on a seek or a paused resize.
+function aim(row,t,fraction) {
+  const code = $('code'), stage = code.parentElement
+  const w = stage.clientWidth, h = stage.clientHeight
+  const line = row.el, value = line.lastChild
+  if (reduced.matches) {
+    code.style.transform = 'translateY('+Math.round(h*.6-line.offsetTop-line.offsetHeight/2)+'px)'
+    return
   }
-  if(active===n && typed===count) return
+  const scale = 1.04 + .085*Math.sin(t*1.13) + .04*Math.sin(t*.46)
+  const step = line.offsetHeight
+  const prev = rows[active-1]
+  const distance = prev?.start===row.start ? 2 : 1
+  const enter = active ? smooth((t-row.start)/Math.min(.48,(row.end-row.start)*.25)) : 1
+  const y = h*(.58+.045*Math.sin(t*.69)) - scale*(line.offsetTop+step*(.5-distance*(1-enter)))
+  // Anticipate the next glyph continuously instead of jumping one column at a time.
+  const cursor = (value.offsetLeft+value.offsetWidth+step*.36*fraction)*scale
+  const margin = w*((w<h ? .18 : .12)+.026*Math.cos(t*.73))
+  const overflow = cursor+margin-w*.73
+  const pan = (overflow+Math.hypot(overflow,w*.115))/2
+  const reset = active===rows.length-1 ? 0 : smooth(1-(row.end-t)/Math.min(.6,(row.end-row.start)*.14))
+  const x = margin-pan*(1-reset)
+  code.style.transform = 'translate3d('+x+'px,'+y+'px,0) scale('+scale+')'
+  value.style.setProperty('--pulse',.88+.12*Math.cos(t*8))
+  value.style.setProperty('--fade',1-reset)
+}
+
+function renderCode(t=audio.currentTime) {
+  if(!rows.length) return
+  const n = Math.max(0,rows.findLastIndex(row=>t>=row.start))
+  const row = rows[n]
+  const duration = Math.max(.01,row.end-row.start)
+  const phase = Math.max(0,(t-row.start)/duration)
+  const progress = reduced.matches ? 1 : Math.min(1,phase/Math.min(.80,6/duration))
+  const target = progress*row.stops.at(-1)
+  const count = row.stops.findLastIndex(stop=>stop<=target)
+  const fraction = count===row.length ? 0 :
+    (target-row.stops[count])/(row.stops[count+1]-row.stops[count])
   if(active!==n) {
     rows.forEach((other,i)=>{
-      other.el.hidden = i>n
+      other.el.hidden = i>n || i<n-32
       other.el.classList.toggle('current',i===n)
-      if(i<n && other.start>=0 && i>=active) write(other,other.length)
+      if(i<n && !other.el.hidden) {
+        write(other,other.length)
+        other.el.style.opacity = Math.max(.12,.76-(n-i)*.078)
+      } else other.el.style.opacity = ''
     })
-    active=n
   }
-  write(row,count)
-  typed=count
-  $('location').textContent = 'Ln '+(n+1)+', Col '+(count+1)
-  centerLine()
+  if(active!==n || typed!==count) {
+    write(row,count)
+    active = n
+    typed = count
+    $('location').textContent = 'Ln '+(n+1)+', Col '+(count+1)
+  }
+  aim(row,t,fraction)
 }
+reduced.addEventListener('change',()=>renderCode())
 function resize(amount) {
   zoom = Math.max(60,Math.min(200,amount))
   $('zoom').textContent = zoom+'%'
   $('code').style.setProperty('--zoom',zoom/100)
   $('smaller').disabled = zoom===60
   $('larger').disabled = zoom===200
-  centerLine()
+  renderCode()
 }
 $('smaller').onclick = ()=>resize(zoom-10)
 $('larger').onclick = ()=>resize(zoom+10)
@@ -157,10 +203,11 @@ $('zoom').onclick = ()=>resize(100)
 function focusMode() {
   const focused = document.body.classList.toggle('focus')
   $('focusMode').title = focused ? 'Salir del enfoque' : 'Modo enfoque (F)'
-  centerLine()
+  $('focusMode').blur()
+  renderCode()
 }
 $('focusMode').onclick = focusMode
-$('scene').onclick = $('code').onclick = ()=>{
+$('scene').parentElement.onclick = ()=>{
   if(document.body.classList.contains('focus')) focusMode()
 }
 $('expand').onclick = async ()=>{
@@ -208,7 +255,7 @@ new ResizeObserver(()=>{
   canvas.height = canvas.clientHeight*devicePixelRatio
   draw()
 }).observe(canvas)
-new ResizeObserver(centerLine).observe($('scene'))
+new ResizeObserver(()=>renderCode()).observe($('scene'))
 function update() {
   $('seek').value = audio.currentTime
   $('elapsed').textContent = time(audio.currentTime)
@@ -339,10 +386,10 @@ document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return
   if(e.key==='Escape' && document.body.classList.contains('focus')) focusMode()
   if(e.key.toLowerCase()==='f') focusMode()
-  if(e.code==='Space' && !e.target.matches('button')) {
+  if(e.code==='Space' && (document.body.classList.contains('focus') || !e.target.matches('button'))) {
     e.preventDefault()
     $('play').click()
   }
 })
 // A paused preview shows how the verse looks partway through the demo.
-load(0,false,16.6)
+load(0,false,34.2)
