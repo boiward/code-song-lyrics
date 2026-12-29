@@ -73,6 +73,9 @@ with sync_playwright() as playwright:
     page.emulate_media(reduced_motion="reduce")
     assert "rotate(-90)" in stack(36.31)
     page.emulate_media(reduced_motion="no-preference")
+    # ResizeObserver redraws from the audio clock, including while paused.
+    page.evaluate("audio.currentTime = 39.95")
+    page.wait_for_function("!audio.seeking")
     for width, height in [(320, 568), (1280, 720)]:
         page.set_viewport_size(dict(width=width, height=height))
         stack(39.95)
@@ -85,6 +88,37 @@ with sync_playwright() as playwright:
             Math.abs(latest.bottom-old.top)<square.height*.05 &&
             old.bottom <= square.bottom+square.height*.05
         }""")
+    page.evaluate("""() => {
+        const lines = tracks[0].lines.slice(0,8).concat([
+          [36,'Tú'], [38,'Hoy'], [40,'Sin ti',[40,41,41.8]], [42,'Quédate'],
+          [44,'Dos luces en el agua']
+        ])
+        buildCode({title:'Encaje',lines})
+    }""")
+    for width, height in [(320,568), (1280,720)]:
+        page.set_viewport_size(dict(width=width,height=height))
+        for t in (37,39,41.5,43,37):
+            assert page.evaluate("""t=>{
+              renderCode(t)
+              const svg = document.querySelector('main .compactSquare')
+              const square = svg.getBoundingClientRect()
+              const active = svg.lastElementChild.querySelector('text')
+              const box = active.getBoundingClientRect()
+              const m = active.getScreenCTM()
+              const past = [...svg.querySelectorAll('.past > g')].map(g=>g.getBoundingClientRect())
+              return Math.abs(m.a/m.d-1)<.01 && box.width<square.width*.75 &&
+                Math.abs(box.left+box.right-square.left-square.right)<square.width*.05 &&
+                past.some(r=>r.left+r.width/2<box.left && r.top<box.bottom) &&
+                past.some(r=>r.right-r.width/2>box.right && r.top<box.bottom)
+            }""", t), (width,t)
+    stack(40.9)
+    expect(page.locator('main .compactSquare .now')).to_have_text('SIN')
+    stack(41.1)
+    expect(page.locator('main .compactSquare .now')).to_have_text('TI')
+    stack(45)
+    assert page.locator('main .compactSquare').evaluate("""svg=>
+      svg.lastElementChild.getBoundingClientRect().width > svg.getBoundingClientRect().width*.9
+    """)
     page.evaluate("""() => {
         buildCode({title:'Prueba',lines:[[0,'Uno dos tres',[0,1,3,4]]]})
         renderCode(2.5)
@@ -103,6 +137,18 @@ with sync_playwright() as playwright:
     assert page.evaluate("!audio.paused")
     choose("code")
     expect(page.locator("#code .current")).to_be_visible()
+    page.goto("http://127.0.0.1:3000/#studio?demo=compacta")
+    preview = page.locator("main .compactSquare .now")
+    expect(preview).to_have_text("DOS")
+    assert page.evaluate("audio.paused && Math.abs(audio.currentTime-36.8)<.1")
+    assert page.evaluate("localStorage.getItem('lyricode.theme') === 'code'")
+    assert page.evaluate("""compactDemoLines.map(l=>l[1]).join(' ') ===
+        tracks[0].lines.map(l=>l[1]).join(' ')""")
+    page.click("#play")
+    expect(preview).to_have_text("LUCES")
+    page.click("#play")
+    page.evaluate("audio.currentTime=55")
+    expect(preview).to_have_text("QUÉDATE")
     assert not errors, errors
     browser.close()
     print("OK: temas, persistencia, giros, tiempos, reducción de movimiento y reproducción")

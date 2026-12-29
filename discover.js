@@ -259,6 +259,10 @@
         studioReady = true
         load(pendingTrack,true)
         pendingTrack = -1
+      } else if(new URLSearchParams(params).get('demo')==='compacta') {
+        studioReady = true
+        lyricThemes.select('compact',false)
+        load(0,false,36.8,compactDemoLines)
       } else if(!studioReady) {
         studioReady = true
         load(0,false,34.2)

@@ -17,9 +17,11 @@ const lyricThemes = (() => {
     if(styles.some(([id])=>id===saved)) selected = saved
   } catch { /* Private browsing can disable storage. */ }
   const views = []
-  function select(value) {
+  function select(value,remember=true) {
     selected = value
-    try { localStorage.setItem(key,selected) } catch {}
+    if(remember) {
+      try { localStorage.setItem(key,selected) } catch {}
+    }
     views.forEach(view=>view())
   }
   function attach(section,redraw) {
@@ -79,7 +81,7 @@ const lyricThemes = (() => {
     sync()
     views.push(()=>{sync();redraw()})
   }
-  return {attach,get current(){return selected}}
+  return {attach,select,get current(){return selected}}
 })()
 
 // The fallback clock weights words by length. Exact LRC starts always win.
@@ -273,8 +275,93 @@ function spiralVerse(stage,verses,i,w,h,zoom) {
   }
 }
 
-// Stack a full-width band directly above the previous square. Only that
-// square rotates. The new words stay upright throughout the turn.
+// After the quarter turn, verses an odd number of steps back run vertically.
+// Use long ones as columns, keeping short ones near the centre.
+function compactInset(layers,n) {
+  const boxes = []
+  const aspect = layers[n].aspect
+  const h = Math.min(390,350/Math.sqrt(aspect))
+  const w = Math.max(220,(h-12)*aspect+14)
+  const left = [], right = []
+  for(let age=1;age<=Math.min(9,n-1);age+=2) {
+    const side = age%4===1 ? left : right
+    const j = n-age
+    if(side.length<2 && !layers[j].short) side.push(j)
+  }
+  // A short history may not have two long columns yet.
+  if(!left.length) left.push(n-1)
+  if(!right.length && n>=4) right.push(n-3)
+  const x = right.length ? (1000-w)/2 : 1000-w
+  boxes[n] = {x,y:0,w,h}
+  let l=0, r=1000, t=h, b=1000
+  for(let j=n-1;j>=0;j--) {
+    if(left.includes(j)) {
+      const width = x/left.length
+      boxes[j] = {x:l,y:0,w:width,h:b}
+      l+=width
+    } else if(right.includes(j)) {
+      const width = (1000-x-w)/right.length
+      r-=width
+      boxes[j] = {x:r,y:0,w:width,h:b}
+    } else if((n-j===2 || n-j===6) && !layers[j].short && j>0) {
+      const height = Math.min((b-t)*.24,(r-l)/layers[j].aspect)
+      b-=height
+      boxes[j] = {x:l,y:b,w:r-l,h:height}
+    }
+  }
+  // Pack the remaining verses in their original order below the new one.
+  for(let j=n-1;j>=0;j--) {
+    if(boxes[j]) continue
+    const side = (n-j)%4
+    const vertical = side%2
+    const across = vertical ? b-t : r-l
+    const depth = vertical ? r-l : b-t
+    const size = !j ? depth : Math.min(depth*.47,Math.max(depth*.12,across/layers[j].aspect))
+    if(side===0) { boxes[j]={x:l,y:t,w:r-l,h:size}; t+=size }
+    if(side===1) { boxes[j]={x:l,y:t,w:size,h:b-t}; l+=size }
+    if(side===2) { b-=size; boxes[j]={x:l,y:b,w:r-l,h:size} }
+    if(side===3) { r-=size; boxes[j]={x:r,y:t,w:size,h:b-t} }
+  }
+  return boxes
+}
+
+// Keep the exact starting and ending rectangles for the current turn.
+// Rebuilding from the verse index also covers seeking backwards.
+function compactLayout(layers) {
+  let boxes = [{x:0,y:0,w:1000,h:1000}], before = []
+  // A new inset repacks the history, so earlier layouts are irrelevant.
+  const start = layers.findLastIndex((layer,n)=>n<layers.length-1 && n>=2 && layer.short)
+  if(start>=2) boxes = compactInset(layers,start)
+  for(let n=Math.max(1,start+1);n<layers.length;n++) {
+    before = boxes.map(({x,y,w,h})=>({x:y,y:1000-x-w,w:h,h:w}))
+    if(layers[n].short && n>=2) {
+      boxes = compactInset(layers,n)
+    } else {
+      const h = layers[n].short ? 350 : layers[n].height
+      const scale = 1-h/1000
+      boxes = before.map(box=>({x:box.x,y:h+box.y*scale,w:box.w,h:box.h*scale}))
+      boxes.push({x:0,y:0,w:1000,h})
+    }
+  }
+  return {before,boxes}
+}
+
+// When columns change places, temporarily shrink the approaching verses.
+// Use the original centres for all pairs so the result is order independent.
+function compactClearance(rects) {
+  for(let i=0;i<rects.length;i++) {
+    const a = rects[i]
+    for(let j=0;j<i;j++) {
+      const b = rects[j]
+      const dx = 2*Math.abs(a.cx-b.cx)/(a.w+b.w)
+      const dy = 2*Math.abs(a.cy-b.cy)/(a.h+b.h)
+      const scale = Math.max(dx,dy)
+      a.scale = Math.min(a.scale,scale)
+      b.scale = Math.min(b.scale,scale)
+    }
+  }
+}
+
 function compactVerse(stage,verses,i,w,h,zoom) {
   function svg(parent,name) {
     const node = document.createElementNS('http://www.w3.org/2000/svg',name)
@@ -301,8 +388,12 @@ function compactVerse(stage,verses,i,w,h,zoom) {
     const group = svg(parent,'g')
     group.dataset.color = n%4
     const words = verses[n].words.map(word=>word.toUpperCase())
-    const width = Math.max(1,metrics.measureText(words.join(' ')).width)
-    const count = Math.min(words.length,n===oldest ? Math.max(1,Math.round(Math.sqrt(width/95))) :
+    const full = metrics.measureText(words.join(' '))
+    const width = Math.max(1,full.width)
+    const aspect = Math.max(1,full.actualBoundingBoxLeft+full.actualBoundingBoxRight) /
+      Math.max(1,full.actualBoundingBoxAscent+full.actualBoundingBoxDescent)
+    const short = aspect<3.85
+    const count = short ? 1 : Math.min(words.length,n===oldest ? Math.max(1,Math.round(Math.sqrt(width/95))) :
       Math.min(3,Math.ceil(width/1350)))
     const height = n===oldest ? 1000 : Math.max(98,Math.min(220,96000/width))*count
     const step = height/count
@@ -310,7 +401,7 @@ function compactVerse(stage,verses,i,w,h,zoom) {
     for(let row=0;row<count;row++) {
       const end = Math.round(words.length*(row+1)/count)
       const part = words.slice(start,end)
-      const ink = metrics.measureText(part.join(' '))
+      const ink = count===1 ? full : metrics.measureText(part.join(' '))
       const text = svg(group,'text')
       const sx = 986/Math.max(1,ink.actualBoundingBoxLeft+ink.actualBoundingBoxRight)
       const sy = (step-12)/Math.max(1,ink.actualBoundingBoxAscent+ink.actualBoundingBoxDescent)
@@ -326,27 +417,71 @@ function compactVerse(stage,verses,i,w,h,zoom) {
       } else text.textContent = part.join(' ')
       start = end
     }
-    return {group,height}
+    return {group,height,aspect,short}
   }
 
-  const {group,height} = band(square,i)
-  // Recompute the nested quarter turns from the verse index on every seek.
-  let matrix = new DOMMatrix()
+  const active = band(square,i)
+  const layers = [active]
   for(let n=i-1;n>=oldest;n--) {
     const layer = band(past,n)
-    layer.group.setAttribute('transform',matrix.toString())
     layer.group.style.opacity = Math.max(.22,1-(i-n)*.046)
-    matrix = matrix.translate(0,1000).scale(1,1-layer.height/1000).rotate(-90)
+    layers.unshift(layer)
   }
+  const {before,boxes} = compactLayout(layers)
+  const slot = boxes.at(-1)
+  const inset = slot.w<1000
+  // Each band is drawn in its own horizontal coordinates, even if its
+  // final rectangle is vertical. Keep short words at their natural ratio.
+  function place(layer,age,cx,cy,width,height) {
+    const turn = age%2
+    const across = turn ? height : width
+    const down = turn ? width : height
+    let sx = across/1000, sy = down/layer.height
+    if(layer.short) {
+      const ratio = layer.aspect*(layer.height-12)/986
+      sx = Math.min(sx,sy*ratio)
+      sy = sx/ratio
+    }
+    layer.group.setAttribute('transform',
+      'translate('+cx+' '+cy+') rotate('+(-90*age)+') scale('+sx+' '+sy+') translate(-500 '+(-layer.height/2)+')')
+  }
+  // Interpolate in the rotating frame so that the letters turn only once.
+  function positionPast(progress) {
+    const rects = before.map((a,j)=>{
+      const b = boxes[j]
+      const mix = key=>a[key]+(b[key]-a[key])*progress
+      const w = mix('w'), h = mix('h')
+      return {cx:mix('x')+w/2,cy:mix('y')+h/2,w,h,scale:1}
+    })
+    if(inset && progress>0 && progress<1) compactClearance(rects)
+    rects.forEach(({cx,cy,w,h,scale},j)=>{
+      // Undo the quarter turn here, since the parent animates it.
+      place(layers[j],before.length-j-1,1000-cy,cx,h*scale,w*scale)
+    })
+  }
+  if(!inset) place(active,0,500,slot.h/2,1000,slot.h)
   const quiet = reduced.matches
   const duration = Math.max(.01,verses[i].end-verses[i].start)
-  let current = -1
+  let current = -1, lastTurn = -1
   return (elapsed,k,fraction)=>{
     const turn = quiet || !i ? 1 : smooth(elapsed/Math.min(.62,duration*.32))
-    const top = height*turn
-    const shrink = 1-.24*Math.sin(Math.PI*turn)
-    past.setAttribute('transform','translate(500 '+(500+top/2)+') scale('+shrink+' '+(shrink*(1-top/1000))+') rotate('+(-90*turn)+') translate(-500 -500)')
-    group.style.opacity = .2+.8*turn
+    if(turn!==lastTurn) {
+      lastTurn = turn
+      const shrink = 1-.24*Math.sin(Math.PI*turn)
+      past.setAttribute('transform','translate(500 500) scale('+shrink+') rotate('+(-90*turn)+') translate(-500 -500)')
+      positionPast(turn)
+      if(inset) {
+        // Follow the opening as it rotates, fitting the upright text
+        // inside both projected dimensions of the moving rectangle.
+        const a = (1-turn)*Math.PI/2, sin = Math.sin(a), cos = Math.cos(a)
+        const dx = slot.x+slot.w/2-500, dy = slot.h*turn/2-500
+        const cx = 500+shrink*(dx*cos-dy*sin)
+        const cy = 500+shrink*(dx*sin+dy*cos)
+        const scale = shrink*Math.min(slot.w/(slot.w*cos+slot.h*sin),slot.h*turn/(slot.h*cos+slot.w*sin))
+        place(active,0,cx,cy,slot.w*scale,slot.h*scale)
+      }
+      active.group.style.opacity = inset ? turn : .2+.8*turn
+    }
     if(k!==current) {
       tokens.forEach((token,n)=>{
         token.classList.toggle('now',n===k)

@@ -39,3 +39,14 @@ const tracks = [
     ]
   }
 ]
+
+// Same recording and words as Medianoche, with shorter phrases for the
+// Compacta preview. The library keeps the original line breaks.
+const compactDemoLines = [
+  ...tracks[0].lines.slice(0,8),
+  [36,'Dos'], [37.5,'luces'], [39,'en el agua'],
+  ...tracks[0].lines.slice(9,11),
+  [49.5,'Aún'], [51,'te veo'], [52.5,'sonreír'],
+  [54,'Quédate'], [56.25,'un poco más'],
+  ...tracks[0].lines.slice(13)
+]

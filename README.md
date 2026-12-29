@@ -4,6 +4,8 @@ Buscador de canciones y reproductor de letras animadas con seis temas visuales. 
 
 [Abrir Discover](https://boiward.github.io/code-song-lyrics/) · [Probar las demos en Studio](https://boiward.github.io/code-song-lyrics/#studio)
 
+[Probar Compacta con Medianoche](https://boiward.github.io/code-song-lyrics/#studio?demo=compacta). Pulsa ▶ para ver cómo se alternan palabras cortas y versos completos desde el segundo 36. Esta vista conserva el tema que tenías guardado.
+
 ## Probar la web en local
 
 Desde la raíz del repositorio, ejecuta `python3 -m http.server 3000 --bind 127.0.0.1` y abre el puerto 3000 en el navegador.
@@ -41,7 +43,7 @@ Pulsa **Temas** encima de la letra en Studio o junto al vídeo de YouTube. Puede
 
 - **Código** escribe cada verso en un editor con resaltado de sintaxis y una cámara que sigue al cursor.
 - **Espiral** dibuja una espiral cuadrada palabra a palabra. La cámara gira 90° en cada cambio de verso y los anteriores quedan hacia el centro.
-- **Compacta** gira el bloque de texto 90° y coloca cada verso nuevo justo encima de los anteriores. Las letras llenan el cuadrado sin líneas divisorias.
+- **Compacta** gira los versos anteriores 90° y mantiene el nuevo en posición de lectura. Los versos cortos conservan sus proporciones y, cuando hay suficiente texto, los anteriores los enmarcan por los lados. Los versos largos ocupan todo el ancho del cuadrado, sin líneas divisorias.
 - **Rock** usa letras de cartel, papel rasgado y acentos rojos.
 - **Rap** destaca la palabra actual sobre una franja verde lima.
 - **Jazz** ilumina el verso en dorado y deja a la vista las líneas anterior y siguiente.

@@ -342,7 +342,7 @@ async function play() {
   catch(e) { if(e.name!=='AbortError') notice('No se pudo reproducir el audio.') }
 }
 let request = 0
-async function load(i,autoplay=false,position=0) {
+async function load(i,autoplay=false,position=0,previewLines=null) {
   const id = ++request
   audio.pause()
   index = (i+tracks.length)%tracks.length
@@ -367,7 +367,7 @@ async function load(i,autoplay=false,position=0) {
     $('seek').disabled = false
     $('duration').textContent = time(audio.duration)
     if(position && !autoplay && audio.paused) audio.currentTime=position
-    buildCode(track)
+    buildCode(previewLines ? {...track,lines:previewLines} : track)
     update()
     if(audio.duration<600) waveform(track)
   }

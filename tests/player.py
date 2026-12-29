@@ -29,7 +29,8 @@ with sync_playwright() as playwright:
             """)
         elif route.request.url == "https://lrclib.net/api/get/3036309":
             route.fulfill(json={"id":3036309, "syncedLyrics":
-                "[00:00.00] En la estación\n[00:05.00] Viaja la ciudad\n[00:10.00] Despierta el sol"})
+                "[00:00.00] En la estación\n[00:05.00] Viaja la ciudad\n[00:10.00] Despierta el sol\n"
+                "[00:15.00] En el horizonte\n[00:20.00] Tú"})
         else:
             route.fulfill(content_type="text/html; charset=utf-8", body="<p>Vídeo de prueba</p>")
 
@@ -81,6 +82,12 @@ with sync_playwright() as playwright:
     page.click('#videoThemesMenu [data-style="compact"]')
     expect(page.locator("#cinema .compactSquare .past > g")).to_have_count(1)
     expect(page.locator("#cinema .compactSquare .now")).to_contain_text("CIUDAD")
+    page.evaluate("videoTime = 21")
+    short = page.locator("#cinema .compactSquare .now")
+    expect(short).to_have_text("TÚ")
+    assert short.evaluate("el=>Math.abs(el.getScreenCTM().a/el.getScreenCTM().d-1)<.01")
+    page.evaluate("videoTime = 9.6")
+    expect(short).to_have_text("CIUDAD")
     page.click("#videoThemes")
     page.click('#videoThemesMenu [data-style="jazz"]')
     expect(page.locator("#cinema .stanza")).to_contain_text("Viaja")
