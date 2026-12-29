@@ -257,7 +257,8 @@ function createCodeEditor(code,filename,position,clock) {
   return {buildCode,renderCode,clear}
 }
 const studioEditor = createEditor($('code'),$('filename'),$('location'),()=>audio.currentTime)
-const buildCode = track=>studioEditor.buildCode(track,audio.duration)
+const buildCode = track=>studioEditor.buildCode(track.playOriginal ?
+  {title:track.title,...parseLyrics(track.originalLyrics)} : track,audio.duration)
 const renderCode = studioEditor.renderCode
 reduced.addEventListener('change',()=>renderCode())
 function resize(amount) {

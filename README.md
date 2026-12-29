@@ -37,6 +37,15 @@ Abre **Studio** para usar el reproductor. La primera demo se muestra pausada a l
 - La barra espaciadora reproduce o pausa cuando el foco está fuera de los botones. Usa **+** y **−** para cambiar el tamaño de la letra. El porcentaje restablece el zoom.
 - Pulsa **F** para ocultar los controles durante una grabación. Para grabar en vertical, usa una ventana de proporción 9:16 o gira el móvil en vertical. Toca el editor o pulsa **Esc** para volver. Si el sistema tiene activada la reducción de movimiento, se muestra cada línea completa y se desactiva el movimiento de cámara.
 
+### Sincronizar una letra existente con IA
+
+1. En **Studio → Importar → Buscar o importar**, elige el audio o MP4. Comprueba que la versión de LRCLIB corresponde a tu grabación. También puedes cargar un LRC o TXT o pegar la letra.
+2. Pulsa **Sincronizar con IA**, elige el idioma y pulsa **Sincronizar**. Si todos los versos tienen marcas por palabra, Lyricode las usa directamente y omite el análisis.
+3. Escucha y alterna entre **Original** y **Con IA**. Pulsa el tiempo de un verso para escucharlo. **Solo dudas** filtra las líneas con coincidencias aproximadas, palabras estimadas o fragmentos sin reconocer.
+4. Selecciona **Aplicar tiempos** para añadir marcas sin cambiar la letra. **Descartar** conserva la versión anterior. Puedes **Restaurar original** antes de guardar. Al añadir la canción a la biblioteca, se conservan ambas versiones. En **Biblioteca** puedes alternar entre ellas sin duplicar el archivo de audio. Al recargar se selecciona **Con IA**.
+
+El método híbrido usa el mismo Whisper Tiny de la transcripción local. Compara las palabras en orden, sin distinguir mayúsculas, puntuación ni tildes. Con tiempos de línea, busca dentro de cada verso y conserva las marcas por palabra existentes. Con texto sin tiempos, compara la secuencia completa, por lo que las repeticiones son más difíciles de ubicar. Las palabras que faltan se distribuyen entre las marcas disponibles. Los colores indican cómo se obtuvo cada tiempo, sin garantizar precisión acústica. Si no hay suficientes coincidencias, se conserva el original.
+
 ### Generar letra con IA local (beta)
 
 1. Abre **Importar → IA local** antes de elegir el archivo para omitir la búsqueda en LRCLIB. Elige un audio o un MP4 local y selecciona el idioma de la voz. El valor inicial es español.
@@ -122,6 +131,8 @@ Usa `python3 tests/themes.py` para comprobar el selector, los cambios durante la
 Ejecuta `python3 tests/mp4.py` con FFmpeg disponible en el PATH o en la variable `FFMPEG`. La prueba genera un vídeo sintético con un tono de prueba, verifica la reproducción directa y compara los paquetes AAC originales con los del M4A guardado. Para comprobar la versión portátil, configura `LYRICODE_URL` con la URL local del HTML.
 
 Ejecuta `python3 tests/transcription.py` para probar la decodificación, la cancelación, las marcas por palabra entre fragmentos, la corrección y el guardado. La prueba sustituye el modelo por respuestas controladas para no descargarlo.
+
+Ejecuta `python3 tests/alignment.py` para comprobar la sincronización híbrida con respuestas controladas de LRCLIB y Whisper. Incluye versos repetidos, texto sin tiempos, signos y tildes, ausencia de coincidencias, revisión y conservación de la letra original al recargar.
 
 ## Versión portátil
 

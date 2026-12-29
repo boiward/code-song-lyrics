@@ -181,6 +181,23 @@ body.focus{padding:0;max-width:none}
 #aiLines .playing textarea{border-color:#a986ff}
 .draftActions{display:flex;align-items:center;gap:8px}
 #useLyrics{flex:1}
+#syncOptions,#syncReview{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 14px}
+#syncHint,#syncStats{flex:1 1 155px;font-size:13px;line-height:1.5;color:#c6c2d9}
+#syncLyrics,#restoreLyrics,#doubts{font-weight:bold;font-size:14px;padding:11px;background:#362954;color:#e2d0ff}
+#syncLyrics:hover,#restoreLyrics:hover,#doubts:hover,#doubts[aria-pressed=true]{background:#56398f;color:white}
+#aiLines .syncedLine{background:#100f1f;border:1px solid #443e58;border-radius:9px;padding:8px;margin-bottom:5px;gap:10px}
+#aiLines .syncedLine.playing{border-color:var(--accent)}
+#aiLines .syncedLine button{display:grid;gap:5px;padding:9px;min-width:73px}
+#aiLines .syncedLine small{font:11px Arial;color:inherit}
+#syncCompare{margin:6px 0 0}
+#syncCompare button{padding:6px}
+.syncedWords{font-size:15px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap}
+[data-match=direct]{color:#81e6cb}
+[data-match=original]{color:#c5b1ff}
+[data-match=near],[data-match=estimated]{color:#ffd184;text-decoration:underline dotted;text-underline-offset:3px}
+[data-match=review]{color:#ffafbb;text-decoration:underline;text-underline-offset:3px}
+#aiLines .syncedLine[data-doubt=true]:not(.playing) button{color:#ffd184}
+.libraryItem select{padding:8px 3px;color:#dbc8ff;background:#2c2242;border:1px solid #584471;border-radius:7px;font-size:13px}
 @media(max-width:425px){
   #generateLyrics,#stopAI{width:100%}
   .lyricModes button{font-size:13px;padding-inline:3px}

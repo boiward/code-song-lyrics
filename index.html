@@ -16,6 +16,7 @@
 <script defer src="lyrics.js"></script>
 <script defer src="mp4.js"></script>
 <script defer src="transcription.js"></script>
+<script defer src="alignment.js"></script>
 <script defer src="library.js"></script>
 <script defer src="video.js"></script>
 <script defer src="discover.js"></script>
@@ -179,6 +180,7 @@
     <select id="editions" aria-label="Versión de la letra" hidden></select>
     <div id="aiPanel" hidden>
       <p class="help" id="aiIntro">Whisper Tiny reconoce la voz y estima el tiempo de cada palabra en tu dispositivo. La primera descarga ronda los 70 MB. El audio se queda aquí.</p>
+      <p id="syncIntro" class="help" hidden></p>
       <div class="aiControls">
         <label for="aiLanguage">Idioma</label>
         <select id="aiLanguage">
@@ -194,8 +196,16 @@
       <p id="aiStatus" role="status"></p>
       <div id="aiReview" hidden>
         <audio id="aiAudio" controls preload="metadata" aria-label="Escuchar el audio importado"></audio>
+        <div id="syncCompare" class="lyricModes" role="group" aria-label="Comparar tiempos durante la escucha" hidden>
+          <button type="button" id="beforeSync" aria-pressed="false">Original</button>
+          <button type="button" id="afterSync" aria-pressed="true">Con IA</button>
+        </div>
         <div id="aiCaption" aria-hidden="true"></div>
-        <p class="help">Pulsa un tiempo para escuchar. Corrige el texto o borra un verso si solo oyes música. Si cambia el número de palabras se estimarán sus tiempos en ese verso.</p>
+        <p class="help" id="editHelp">Pulsa un tiempo para escuchar. Corrige el texto o borra un verso si solo oyes música. Si cambia el número de palabras se estimarán sus tiempos en ese verso.</p>
+        <div id="syncReview" hidden>
+          <div id="syncStats"></div>
+          <button type="button" id="doubts" aria-pressed="false">Solo dudas</button>
+        </div>
         <div id="aiLines"></div>
         <div class="draftActions">
           <button type="button" id="discardLyrics">Descartar</button>
@@ -206,7 +216,12 @@
     <div id="manualLyrics">
       <label>Letra <input id="lrc" type="file" accept=".lrc,.txt"></label>
       <textarea id="lyrics" required aria-label="Letra" placeholder="Letra automática, archivo LRC o TXT, o pega el texto aquí…&#10;[00:01.00] Se enciende la ciudad&#10;[00:04.50] Y tú sigues aquí"></textarea>
-      <p>Usa marcas [mm:ss.xx] o reparte el tiempo por igual entre las líneas.</p>
+      <div id="syncOptions" hidden>
+        <button type="button" id="syncLyrics">✦ Sincronizar con IA</button>
+        <button type="button" id="restoreLyrics" hidden>Restaurar original</button>
+        <span id="syncHint"></span>
+      </div>
+      <p id="timingHelp">Usa marcas [mm:ss.xx] o reparte el tiempo por igual entre las líneas.</p>
     </div>
     <div id="saveSong">
       <label class="remember"><input id="remember" type="checkbox" checked> Guardar canción y letra en este navegador</label>
