@@ -35,6 +35,21 @@ with sync_playwright() as p:
     page.wait_for_selector('.record')
     assert page.locator('.like').count() == 6
     page.locator('.like').first.click()
+    # Wait for IndexedDB to commit before tearing down the page on reload.
+    page.evaluate("""() => new Promise((resolve,reject)=>{
+        const open = indexedDB.open('lyricode')
+        open.onerror = ()=>reject(open.error)
+        open.onsuccess = ()=>{
+            const db = open.result
+            const count = db.transaction('favorites').objectStore('favorites').count()
+            count.onerror = ()=>reject(count.error)
+            count.onsuccess = ()=>{
+                db.close()
+                if(count.result===1) resolve()
+                else reject(Error('No se guardó el favorito'))
+            }
+        }
+    })""")
     page.reload()
     page.wait_for_selector('.like[aria-pressed=true]')
     page.click('a[href="#favoritos"]')

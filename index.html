@@ -15,6 +15,7 @@
 <script defer src="app.js"></script>
 <script defer src="lyrics.js"></script>
 <script defer src="mp4.js"></script>
+<script defer src="transcription.js"></script>
 <script defer src="library.js"></script>
 <script defer src="video.js"></script>
 <script defer src="discover.js"></script>
@@ -164,21 +165,57 @@
   <h2>Importar canción</h2>
   <p id="importContext"></p>
   <form id="add">
-    <label class="remember"><input id="autoLyrics" type="checkbox" checked> Buscar letra automáticamente</label>
-    <p class="help">La búsqueda envía a LRCLIB la ficha o datos de las etiquetas y del nombre del archivo.</p>
+    <div class="lyricModes" role="group" aria-label="Origen de la letra">
+      <button type="button" id="regularMode" aria-pressed="true">Buscar o importar</button>
+      <button type="button" id="aiMode" aria-pressed="false">✦ IA local <small>Beta</small></button>
+    </div>
+    <div id="lookupOptions">
+      <label class="remember"><input id="autoLyrics" type="checkbox" checked> Buscar letra automáticamente</label>
+      <p class="help">La búsqueda envía a LRCLIB la ficha o datos de las etiquetas y del nombre del archivo.</p>
+    </div>
     <label>Audio o vídeo MP4<input id="file" type="file" accept="audio/*,video/mp4,.mp4" required></label>
     <p id="mediaStatus" role="status"></p>
     <p id="lookupStatus" role="status"></p>
     <select id="editions" aria-label="Versión de la letra" hidden></select>
-    <label>Letra <input id="lrc" type="file" accept=".lrc,.txt"></label>
-    <textarea id="lyrics" required aria-label="Letra" placeholder="Letra automática, archivo LRC o TXT, o pega el texto aquí…&#10;[00:01.00] Se enciende la ciudad&#10;[00:04.50] Y tú sigues aquí"></textarea>
-    <p>Usa marcas [mm:ss.xx] o reparte el tiempo por igual entre las líneas.</p>
-    <label class="remember"><input id="remember" type="checkbox" checked> Guardar canción y letra en este navegador</label>
-    <div id="mp4Storage" hidden>
-      <label class="remember"><input id="audioOnly" type="checkbox" checked> Conservar solo el audio (M4A)</label>
-      <p id="storageHint"></p>
+    <div id="aiPanel" hidden>
+      <p class="help" id="aiIntro">Whisper Tiny reconoce la voz y estima el tiempo de cada palabra en tu dispositivo. La primera descarga ronda los 70 MB. El audio se queda aquí.</p>
+      <div class="aiControls">
+        <label for="aiLanguage">Idioma</label>
+        <select id="aiLanguage">
+          <option value="es">Español</option><option value="en">Inglés</option>
+          <option value="pt">Portugués</option><option value="fr">Francés</option>
+          <option value="it">Italiano</option><option value="de">Alemán</option>
+          <option value="ja">Japonés</option><option value="ko">Coreano</option>
+        </select>
+        <button id="generateLyrics" type="button" disabled>Generar letra</button>
+        <button id="stopAI" type="button" hidden>Cancelar</button>
+      </div>
+      <progress id="aiMeter" max="100" aria-label="Avance de la transcripción" hidden></progress>
+      <p id="aiStatus" role="status"></p>
+      <div id="aiReview" hidden>
+        <audio id="aiAudio" controls preload="metadata" aria-label="Escuchar el audio importado"></audio>
+        <div id="aiCaption" aria-hidden="true"></div>
+        <p class="help">Pulsa un tiempo para escuchar. Corrige el texto o borra un verso si solo oyes música. Si cambia el número de palabras se estimarán sus tiempos en ese verso.</p>
+        <div id="aiLines"></div>
+        <div class="draftActions">
+          <button type="button" id="discardLyrics">Descartar</button>
+          <button type="button" id="useLyrics">Usar esta letra</button>
+        </div>
+      </div>
     </div>
-    <p class="help">Los archivos se quedan en tu dispositivo. Desactiva el guardado si lo compartes.</p>
+    <div id="manualLyrics">
+      <label>Letra <input id="lrc" type="file" accept=".lrc,.txt"></label>
+      <textarea id="lyrics" required aria-label="Letra" placeholder="Letra automática, archivo LRC o TXT, o pega el texto aquí…&#10;[00:01.00] Se enciende la ciudad&#10;[00:04.50] Y tú sigues aquí"></textarea>
+      <p>Usa marcas [mm:ss.xx] o reparte el tiempo por igual entre las líneas.</p>
+    </div>
+    <div id="saveSong">
+      <label class="remember"><input id="remember" type="checkbox" checked> Guardar canción y letra en este navegador</label>
+      <div id="mp4Storage" hidden>
+        <label class="remember"><input id="audioOnly" type="checkbox" checked> Conservar solo el audio (M4A)</label>
+        <p id="storageHint"></p>
+      </div>
+      <p class="help">Los archivos se quedan en tu dispositivo. Desactiva el guardado si lo compartes.</p>
+    </div>
     <p role="alert" id="error"></p>
     <button class="primary">Añadir a la biblioteca</button>
   </form>

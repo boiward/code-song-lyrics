@@ -37,6 +37,17 @@ Abre **Studio** para usar el reproductor. La primera demo se muestra pausada a l
 - La barra espaciadora reproduce o pausa cuando el foco está fuera de los botones. Usa **+** y **−** para cambiar el tamaño de la letra. El porcentaje restablece el zoom.
 - Pulsa **F** para ocultar los controles durante una grabación. Para grabar en vertical, usa una ventana de proporción 9:16 o gira el móvil en vertical. Toca el editor o pulsa **Esc** para volver. Si el sistema tiene activada la reducción de movimiento, se muestra cada línea completa y se desactiva el movimiento de cámara.
 
+### Generar letra con IA local (beta)
+
+1. Abre **Importar → IA local** antes de elegir el archivo para omitir la búsqueda en LRCLIB. Elige un audio o un MP4 local y selecciona el idioma de la voz. El valor inicial es español.
+2. Pulsa **Generar letra**. Puedes cancelar el análisis, cambiar de archivo o cerrar la ventana. El proceso puede tardar varios minutos, especialmente en teléfonos.
+3. En el borrador, pulsa un tiempo para escuchar desde ese punto. Corrige los versos o vacía las líneas que quieras eliminar. Los reemplazos conservan los tiempos si mantienes el número de palabras. Si lo cambias, Lyricode las distribuye en el tiempo disponible de ese verso.
+4. Pulsa **Usar esta letra** para ver las marcas LRC y después **Añadir a la biblioteca**. La transcripción solo sustituye el texto anterior si la aceptas.
+
+La primera ejecución descarga [Transformers.js 3.8.1](https://www.npmjs.com/package/@huggingface/transformers/v/3.8.1) y WebAssembly desde jsDelivr, y [Whisper Tiny multilingüe cuantizado](https://huggingface.co/Xenova/whisper-tiny/tree/5332fcc35e32a33b86612b9a57a89be7906102b1) desde Hugging Face. Reserva unos 70 MB de descarga y mantén la conexión disponible. El navegador puede reutilizar el modelo guardado en caché. No se necesita una cuenta ni una clave de API.
+
+El reconocimiento usa la CPU del dispositivo en un Web Worker. Lyricode decodifica el audio en memoria, lo pasa a mono a 16 kHz y analiza fragmentos con solapamiento. El archivo y el borrador permanecen en el dispositivo. La exactitud de las palabras y sus tiempos varía con el canto y la mezcla. Revisa especialmente los coros y las partes instrumentales, donde Whisper puede inventar palabras. Las demos son instrumentales.
+
 ### Vídeos MP4 locales
 
 Studio reproduce el sonido y muestra únicamente la letra. La compatibilidad depende del navegador y del códec de audio del vídeo. Si el MP4 no tiene una pista de audio, el importador te avisa.
@@ -110,6 +121,8 @@ Usa `python3 tests/themes.py` para comprobar el selector, los cambios durante la
 
 Ejecuta `python3 tests/mp4.py` con FFmpeg disponible en el PATH o en la variable `FFMPEG`. La prueba genera un vídeo sintético con un tono de prueba, verifica la reproducción directa y compara los paquetes AAC originales con los del M4A guardado. Para comprobar la versión portátil, configura `LYRICODE_URL` con la URL local del HTML.
 
+Ejecuta `python3 tests/transcription.py` para probar la decodificación, la cancelación, las marcas por palabra entre fragmentos, la corrección y el guardado. La prueba sustituye el modelo por respuestas controladas para no descargarlo.
+
 ## Versión portátil
 
-Ejecuta `python3 tools/portable.py ../Lyricode-Discover.html` desde el repositorio para reunir la web, las ilustraciones y las dos demos en un HTML. La búsqueda en LRCLIB necesita conexión. El almacenamiento local al abrir archivos directamente depende del navegador.
+Ejecuta `python3 tools/portable.py ../Lyricode-Discover.html` desde el repositorio para reunir la web, las ilustraciones y las dos demos en un HTML. La búsqueda en LRCLIB y la descarga de la IA necesitan conexión. El almacenamiento local al abrir archivos directamente depende del navegador.

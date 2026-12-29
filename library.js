@@ -186,7 +186,7 @@ const studioLibrary = (() => {
   async function findLyrics(choice) {
     lookup?.abort()
     const file = $('file').files[0]
-    if(!file || !$('autoLyrics').checked || ($('lyrics').value && !automatic)) return
+    if(!file || !$('aiPanel').hidden || !$('autoLyrics').checked || ($('lyrics').value && !automatic)) return
     if(automatic) $('lyrics').value = ''
     automatic = matched = null
     const task = lookup = new AbortController()
@@ -218,7 +218,197 @@ const studioLibrary = (() => {
       clearTimeout(timer)
     }
   }
+  let recognition, reviewURL, draft, generated, reviewFrame
+  const panel = $('aiPanel'), meter = $('aiMeter'), preview = $('aiAudio')
+  const submitSong = $('add').querySelector('.primary')
+  function recognitionControls(busy) {
+    $('aiLanguage').disabled = busy
+    $('generateLyrics').disabled = !$('file').files[0] || busy
+    $('generateLyrics').hidden = busy
+    $('aiIntro').hidden = panel.querySelector('.aiControls').hidden = !!draft
+    $('stopAI').hidden = !busy
+    meter.hidden = !busy
+    if(!busy) meter.removeAttribute('value')
+  }
+  function stopRecognition() {
+    recognition?.abort()
+    recognition = null
+    recognitionControls(false)
+  }
+  function clearDraft() {
+    draft = null
+    stopRecognition()
+    cancelAnimationFrame(reviewFrame)
+    preview.onseeked = preview.onpause = preview.onplay = null
+    $('aiCaption').replaceChildren()
+    if(reviewURL) {
+      preview.pause()
+      preview.removeAttribute('src')
+      preview.load()
+      URL.revokeObjectURL(reviewURL)
+      reviewURL = null
+    }
+    $('aiStatus').textContent = ''
+    $('aiLines').replaceChildren()
+    $('aiReview').hidden = true
+  }
+  function mode(ai) {
+    panel.hidden = !ai
+    $('lookupOptions').hidden = $('manualLyrics').hidden = $('saveSong').hidden = submitSong.hidden = ai
+    $('lyrics').required = !ai
+    $('regularMode').setAttribute('aria-pressed',!ai)
+    $('aiMode').setAttribute('aria-pressed',ai)
+    if(ai) {
+      lookup?.abort()
+      lookup = null
+      status.textContent = ''
+      editions.hidden = true
+      recognitionControls(false)
+    } else {
+      if(recognition) {
+        stopRecognition()
+        $('aiStatus').textContent = ''
+      }
+      preview.pause()
+    }
+  }
+  $('aiMode').onclick = ()=>mode(true)
+  $('regularMode').onclick = ()=>{
+    if(panel.hidden) return
+    mode(false)
+    if(!$('lyrics').value) {
+      cancelSearch()
+      findLyrics()
+    }
+  }
+  $('stopAI').onclick = ()=>{
+    stopRecognition()
+    $('aiStatus').textContent = 'Transcripción cancelada.'
+  }
+  $('discardLyrics').onclick = ()=>{
+    clearDraft()
+    $('error').textContent = ''
+  }
+
+  function review(file,rows) {
+    draft = rows
+    reviewURL = URL.createObjectURL(file)
+    preview.src = reviewURL
+    const list = $('aiLines')
+    const caption = $('aiCaption')
+    let current, tokens = [], lit, lastText
+    function highlight() {
+      cancelAnimationFrame(reviewFrame)
+      if(draft!==rows) return
+      const ms = preview.currentTime*1000
+      const active = Math.max(0,rows.findLastIndex(row=>row[0].start<=ms))
+      const next = list.children[active]
+      const text = next?.lastChild.value
+      if(next!==current || text!==lastText) {
+        current?.classList.remove('playing')
+        current = next
+        current?.classList.add('playing')
+        lastText = text
+        tokens = current ? transcription.edited(rows[active],text) : []
+        caption.replaceChildren()
+        for(const token of tokens) {
+          const span = document.createElement('span')
+          span.textContent = token.text
+          caption.append(span,' ')
+        }
+      }
+      const now = tokens.length && ms<rows[active].at(-1).end ?
+        caption.children[tokens.findLastIndex(token=>token.start<=ms)] : null
+      if(lit!==now) {
+        lit?.classList.remove('playing')
+        lit = now
+        lit?.classList.add('playing')
+      }
+      if(!preview.paused) reviewFrame = requestAnimationFrame(highlight)
+    }
+    preview.onplay = ()=>{audio.pause(); highlight()}
+    preview.onseeked = preview.onpause = highlight
+    rows.forEach((row,i)=>{
+      const line = document.createElement('div')
+      const seek = document.createElement('button')
+      seek.type = 'button'
+      seek.textContent = transcription.stamp(row[0].start).split('.')[0]
+      seek.setAttribute('aria-label','Escuchar verso '+(i+1)+' desde '+seek.textContent)
+      seek.onclick = async ()=>{
+        preview.currentTime = row[0].start/1000
+        try { await preview.play() }
+        catch(e) { if(e.name!=='AbortError') $('error').textContent = 'No se pudo escuchar la vista previa.' }
+      }
+      const input = document.createElement('textarea')
+      input.rows = 2
+      input.oninput = highlight
+      input.setAttribute('aria-label','Verso '+(i+1))
+      input.value = row.map(word=>word.text).join(' ')
+      line.append(seek,input)
+      list.append(line)
+    })
+    $('aiStatus').textContent = 'Borrador · '+rows.length+' versos · '+rows.flat().length+' palabras. Revisa los posibles errores de la voz cantada.'
+    $('useLyrics').textContent = $('lyrics').value ? 'Reemplazar letra con este borrador' : 'Usar esta letra'
+    $('aiReview').hidden = false
+    highlight()
+  }
+  $('generateLyrics').onclick = async ()=>{
+    const file = $('file').files[0]
+    if(!file || recognition || panel.hidden) return
+    clearDraft()
+    const task = recognition = new AbortController()
+    recognitionControls(true)
+    $('aiStatus').textContent = 'Comprobando el archivo…'
+    try {
+      const probe = await selectedMedia
+      if(recognition!==task) return
+      if(!probe) {
+        $('aiStatus').textContent = ''
+        return
+      }
+      $('error').textContent = ''
+      const words = await transcription.generate(file,$('aiLanguage').value,task.signal,(label,percent)=>{
+        if(recognition!==task) return
+        $('aiStatus').textContent = label
+        if(percent!=null) meter.value = percent
+      })
+      if(recognition!==task || !$('importer').open) return
+      const rows = transcription.phrases(words,probe.duration)
+      if(!rows.length) throw Error('No se detectaron palabras. Comprueba el idioma o añade la letra manualmente.')
+      review(file,rows)
+    } catch(e) {
+      if(recognition===task) {
+        $('aiStatus').textContent = ''
+        $('error').textContent = e.message
+      }
+    } finally {
+      if(recognition===task) {
+        recognition = null
+        recognitionControls(false)
+      }
+    }
+  }
+  $('useLyrics').onclick = ()=>{
+    if(!draft) return
+    try {
+      const texts = [...$('aiLines').querySelectorAll('textarea')].map(input=>input.value)
+      const text = transcription.toLRC(draft,texts)
+      const parsed = parseLyrics(text)
+      if(!parsed.lines?.every(line=>line[2])) throw Error('Revisa el texto y quita las marcas de tiempo que hayas escrito.')
+      cancelSearch()
+      $('autoLyrics').checked = false
+      $('lrc').value = ''
+      $('lyrics').value = generated = text
+      $('error').textContent = ''
+      clearDraft()
+      mode(false)
+      status.textContent = 'Whisper Tiny · Letra sincronizada por palabra. Ya puedes añadirla a la biblioteca.'
+    } catch(e) { $('error').textContent = e.message }
+  }
   $('file').onchange = ()=>{
+    clearDraft()
+    if(generated) $('lyrics').value = ''
+    generated = null
     mediaTask?.abort()
     mediaTask = new AbortController()
     const file = $('file').files[0]
@@ -233,6 +423,7 @@ const studioLibrary = (() => {
     findLyrics()
   }
   $('lyrics').oninput = ()=>{
+    generated = null
     cancelSearch()
     $('lrc').value = ''
   }
@@ -247,6 +438,9 @@ const studioLibrary = (() => {
   }
   $('upload').onclick = ()=>openImporter()
   $('importer').onclose = ()=>{
+    clearDraft()
+    mode(false)
+    generated = null
     cancelSearch()
     mediaTask?.abort()
     selectedMedia = null
@@ -258,6 +452,7 @@ const studioLibrary = (() => {
   $('lrc').onchange = async ()=>{
     const file = $('lrc').files[0]
     if (!file) return
+    generated = null
     cancelSearch(true)
     try {
       const text = await file.text()
@@ -269,7 +464,7 @@ const studioLibrary = (() => {
     event.preventDefault()
     const file = $('file').files[0]
     const submit = $('add').querySelector('.primary')
-    if(!file || submit.disabled) return
+    if(!file || submit.disabled || !panel.hidden) return
     const signal = mediaTask.signal
     const persist = $('remember').checked
     const extract = persist && localMP4.matches(file) && $('audioOnly').checked
