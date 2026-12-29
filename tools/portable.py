@@ -21,9 +21,12 @@ def inline(name, mime):
 html = read("index.html")
 for name in ["style.css", "discover.css", "themes.css"]:
     html = html.replace(f'<link rel="stylesheet" href="{name}">', f"<style>{read(name)}</style>")
-for name in ["themes.js", "tracks.js", "app.js", "lyrics.js", "library.js", "video.js", "discover.js"]:
+for name in ["scenes.js", "themes.js", "tracks.js", "app.js", "lyrics.js", "mp4.js", "library.js", "video.js", "discover.js"]:
     html = html.replace(f'<script defer src="{name}"></script>', "")
     html = html.replace("</body>", f"<script>{read(name)}</script>\n</body>")
+module = "vendor/mediabunny/mediabunny.min.mjs"
+html = html.replace("./"+module, inline(module, "text/javascript"))
+html += "\n<!-- " + read("vendor/mediabunny/NOTICE.txt") + "\n" + read("vendor/mediabunny/LICENSE") + " -->"
 for name in ["night.png", "covers.png", "skyline.png"]:
     html = html.replace(name, inline(name, "image/png"))
 html = html.replace("favicon.svg", inline("favicon.svg", "image/svg+xml"))

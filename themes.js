@@ -8,7 +8,8 @@ const lyricThemes = (() => {
     ['compact','Compacta','Espiral sin líneas'],
     ['rock','Rock','Cartel de concierto'],
     ['rap','Rap','Palabra a palabra'],
-    ['jazz','Jazz','Luz de club']
+    ['jazz','Jazz','Luz de club'],
+    ...lyricScenes.styles
   ]
   const key = 'lyricode.theme'
   let selected = 'code'
@@ -55,7 +56,9 @@ const lyricThemes = (() => {
       if(!menu.hidden) return close()
       menu.hidden = false
       toggle.setAttribute('aria-expanded','true')
-      menu.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+      const current = menu.querySelector('[aria-pressed=true]')
+      current.focus({preventScroll:true})
+      menu.scrollTop = current.offsetTop + (current.offsetHeight-menu.clientHeight)/2
     }
     document.addEventListener('click',e=>{
       if(!menu.hidden && !toggle.contains(e.target) && !menu.contains(e.target)) close()
@@ -131,19 +134,22 @@ function createEditor(code,filename,position,clock) {
     const theme = lyricThemes.current
     const scale = Number(code.style.getPropertyValue('--zoom')) || 1
     const dimensions = [w,h,scale,reduced.matches].join('/')
-    if(i!==last || dimensions!==size) {
-      position.textContent = (i+1)+' / '+verses.length
+    const scene = lyricScenes.has(theme)
+    if(i!==last) position.textContent = (i+1)+' / '+verses.length
+    // Canvas scenes keep their geometry across lines and share the editor clock.
+    if(dimensions!==size || (!scene && i!==last)) {
       surface.replaceChildren()
-      if(theme==='spiral') paint = spiralVerse(surface,verses,i,w,h,scale)
+      if(scene) paint = lyricScenes.create(surface,theme,song.title,verses,w,h,scale,reduced.matches)
+      else if(theme==='spiral') paint = spiralVerse(surface,verses,i,w,h,scale)
       else if(theme==='compact') paint = compactVerse(surface,verses,i,w,h,scale)
       else paint = posterVerse(surface,verses,i,w,h,scale,theme)
-      last = i
       size = dimensions
     }
+    last = i
     const row = verses[i]
     const k = Math.min(row.words.length-1,Math.max(0,row.starts.findLastIndex(start=>t>=start)))
     const fraction = Math.min(1,Math.max(0,(t-row.starts[k])/Math.max(.01,row.starts[k+1]-row.starts[k])))
-    paint(t-row.start,k,fraction)
+    paint(t-row.start,k,fraction,i)
   }
   lyricThemes.attach(section,()=>{if(song) buildCode(song,duration)})
   document.fonts.addEventListener('loadingdone',()=>{if(verses){size=null;renderCode()}})

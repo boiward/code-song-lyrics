@@ -23,14 +23,22 @@ const studioLibrary = (() => {
     $('remember').checked = false
     $('remember').disabled = true
     $('remember').parentElement.lastChild.textContent = ' Solo esta sesión · almacenamiento no disponible'
+    storageOptions()
   })
 
-  function change(operation) {
+  function change(operation,signal) {
     return new Promise((resolve,reject)=>{
       const tx = db.transaction('songs','readwrite')
       const req = operation(tx.objectStore('songs'))
-      tx.oncomplete = ()=>resolve(req.result)
-      tx.onabort = ()=>reject(tx.error)
+      const cancel = ()=>{
+        try { tx.abort() } catch { /* Already committed. */ }
+      }
+      signal?.addEventListener('abort',cancel,{once:true})
+      tx.oncomplete = tx.onabort = event=>{
+        signal?.removeEventListener('abort',cancel)
+        if(event.type==='complete') resolve(req.result)
+        else reject(tx.error)
+      }
     })
   }
 
@@ -38,12 +46,16 @@ const studioLibrary = (() => {
     return tracks.findIndex(track=>track.local && track.catalogId===id)
   }
 
-  // Read just the text frames in the ID3v2.3/2.4 header, never the album art.
-  async function identify(file) {
+  // Prefer MP4 metadata or ID3v2.3/2.4 text frames over the filename.
+  async function identify(file,mp4Tags) {
     const name = file.name.replace(/\.[^.]*$/,'')
     const base = name.replace(/^\d{1,3}(?:-\d+)?[.)_ -]+/,'') || name
     const parts = base.split(/\s+[-–—]\s+/)
     const tags = {title:parts.at(-1),artist:parts.length>1 ? parts[0] : '',album:''}
+    if(mp4Tags) {
+      for(const field of Object.keys(tags)) if(mp4Tags[field]) tags[field] = mp4Tags[field]
+      return tags
+    }
     const data = new Uint8Array(await file.slice(0,1024*1024).arrayBuffer())
     const ascii = i=>String.fromCharCode(...data.slice(i,i+4))
     if(!['ID3\x03','ID3\x04'].includes(ascii(0)) || data[5]&0xc0) return tags
@@ -63,6 +75,64 @@ const studioLibrary = (() => {
     return tags
   }
 
+  function durationOf(file,signal) {
+    return new Promise((resolve,reject)=>{
+      signal.throwIfAborted()
+      const probe = new Audio()
+      const url = URL.createObjectURL(file)
+      const fail = ()=>finish(Error('No se pudo reproducir este archivo en tu navegador.'))
+      const timeout = setTimeout(fail,15000)
+      function finish(error) {
+        clearTimeout(timeout)
+        signal.removeEventListener('abort',fail)
+        probe.onloadedmetadata = probe.onerror = null
+        const duration = probe.duration
+        probe.removeAttribute('src')
+        probe.load()
+        URL.revokeObjectURL(url)
+        if(error) reject(error)
+        else if(!Number.isFinite(duration) || duration<=0) reject(Error('No se pudo leer la duración.'))
+        else resolve(duration)
+      }
+      probe.preload = 'metadata'
+      probe.onloadedmetadata = ()=>finish()
+      probe.onerror = fail
+      signal.addEventListener('abort',fail,{once:true})
+      probe.src = url
+    })
+  }
+
+  let mediaTask, selectedMedia
+  const mediaStatus = $('mediaStatus')
+  const fileSize = bytes=>bytes<1000000 ? Math.ceil(bytes/1000)+' kB' :
+    (bytes/1000000).toLocaleString('es',{maximumFractionDigits:1})+' MB'
+  function storageOptions() {
+    const file = $('file').files[0]
+    $('mp4Storage').hidden = !file || !localMP4.matches(file) || !$('remember').checked
+    if($('mp4Storage').hidden) return
+    $('storageHint').textContent = $('audioOnly').checked
+      ? 'Se guardará la pista principal sin volver a comprimirla. Tu vídeo original se conserva.'
+      : 'Se guardará el MP4 completo ('+fileSize(file.size)+'). Solo escucharás el audio.'
+  }
+  $('remember').onchange = $('audioOnly').onchange = storageOptions
+  async function inspectFile(file,signal) {
+    const video = localMP4.matches(file)
+    mediaStatus.textContent = video ? 'Comprobando la pista de audio…' : ''
+    try {
+      const tags = video ? await localMP4.inspect(file,signal) : null
+      const duration = await durationOf(file,signal)
+      signal.throwIfAborted()
+      if(video) mediaStatus.textContent = 'MP4 · '+time(duration)+' · '+fileSize(file.size)+' · Solo se reproducirá el audio.'
+      return {duration,tags}
+    } catch(e) {
+      if(!signal.aborted) {
+        mediaStatus.textContent = ''
+        $('error').textContent = e.message
+      }
+      return null
+    }
+  }
+
   let lookup, automatic, matched
   const status = $('lookupStatus'), editions = $('editions')
   function cancelSearch(clear=false) {
@@ -75,8 +145,9 @@ const studioLibrary = (() => {
     status.textContent = ''
   }
   const equal = (a,b)=>!!a && !!b && a.trim().localeCompare(b.trim(),undefined,{sensitivity:'base'})===0
-  async function candidates(file,duration,signal) {
-    const tags = await identify(file)
+  async function candidates(file,probe,signal) {
+    const {duration} = probe
+    const tags = await identify(file,probe.tags)
     signal.throwIfAborted()
     const params = {track_name:tags.title}
     if(tags.album) params.album_name = tags.album
@@ -121,16 +192,11 @@ const studioLibrary = (() => {
     const task = lookup = new AbortController()
     const timer = setTimeout(()=>task.abort(),12000)
     status.textContent = 'Buscando letra en LRCLIB…'
-    const url = URL.createObjectURL(file)
     try {
-      const probe = new Audio()
-      await new Promise((resolve,reject)=>{
-        probe.onloadedmetadata = resolve
-        probe.onerror = ()=>reject(Error('No se pudo leer el audio.'))
-        task.signal.onabort = ()=>reject(task.signal.reason)
-        probe.src = url
-      })
-      const song = selection || choice || await candidates(file,probe.duration,task.signal)
+      const probe = await selectedMedia
+      if(lookup!==task) return
+      if(!probe) { status.textContent = ''; return }
+      const song = selection || choice || await candidates(file,probe,task.signal)
       if(lookup!==task) return
       if(!song) {
         status.textContent = 'Elige la versión que coincide con tu grabación de '+time(probe.duration)+'.'
@@ -150,10 +216,19 @@ const studioLibrary = (() => {
         e instanceof TypeError ? 'No se pudo conectar con LRCLIB.' : e.message)+' Puedes añadir la letra manualmente.'
     } finally {
       clearTimeout(timer)
-      URL.revokeObjectURL(url)
     }
   }
-  $('file').onchange = $('autoLyrics').onchange = ()=>{
+  $('file').onchange = ()=>{
+    mediaTask?.abort()
+    mediaTask = new AbortController()
+    const file = $('file').files[0]
+    $('error').textContent = mediaStatus.textContent = ''
+    storageOptions()
+    selectedMedia = file && inspectFile(file,mediaTask.signal)
+    cancelSearch(true)
+    findLyrics()
+  }
+  $('autoLyrics').onchange = ()=>{
     cancelSearch(true)
     findLyrics()
   }
@@ -166,15 +241,19 @@ const studioLibrary = (() => {
     selection = song
     $('importContext').textContent = song
       ? [song.title,song.artist,song.album,song.duration && time(song.duration)].filter(Boolean).join(' · ')
-      : 'Elige tu audio para buscar una letra sincronizada.'
+      : ''
     $('error').textContent = ''
     $('importer').showModal()
   }
   $('upload').onclick = ()=>openImporter()
   $('importer').onclose = ()=>{
     cancelSearch()
+    mediaTask?.abort()
+    selectedMedia = null
+    mediaStatus.textContent = ''
     $('add').reset()
     if(!db) $('remember').checked = false
+    storageOptions()
   }
   $('lrc').onchange = async ()=>{
     const file = $('lrc').files[0]
@@ -189,45 +268,63 @@ const studioLibrary = (() => {
   $('add').onsubmit = async event=>{
     event.preventDefault()
     const file = $('file').files[0]
-    const src = URL.createObjectURL(file)
     const submit = $('add').querySelector('.primary')
+    if(!file || submit.disabled) return
+    const signal = mediaTask.signal
     const persist = $('remember').checked
+    const extract = persist && localMP4.matches(file) && $('audioOnly').checked
     const song = selection || matched
-    submit.disabled = true
+    const label = submit.textContent
+    const controls = [...$('add').elements].filter(control=>!control.disabled)
+    controls.forEach(control=>control.disabled=true)
+    let stored = file
     try {
       const lyrics = parseLyrics($('lyrics').value)
-      const probe = new Audio()
-      await new Promise((resolve,reject)=>{
-        probe.onloadedmetadata = resolve
-        probe.onerror = ()=>reject(Error('El navegador no reconoce este audio. Prueba con un MP3.'))
-        probe.src = src
-      })
+      const probe = await selectedMedia
+      if(!probe) return
+      $('error').textContent = ''
       if(!Number.isFinite(probe.duration) || lyrics.lines?.at(-1)[0]>=probe.duration)
         throw Error('Comprueba la duración y los tiempos de la letra.')
       await ready
-      if(!$('importer').open || file!==$('file').files[0]) {
-        URL.revokeObjectURL(src)
-        return
+      if(signal.aborted || !$('importer').open) return
+      if(extract && db) {
+        submit.textContent = 'Extrayendo audio…'
+        try {
+          stored = await localMP4.extract(file,signal,t=>{
+            submit.textContent = 'Extrayendo audio… '+Math.min(99,Math.max(0,Math.round(t*100/probe.duration)))+' %'
+          })
+          const duration = await durationOf(stored,signal)
+          if(lyrics.lines?.at(-1)[0]>=duration) throw Error()
+        } catch {
+          throw Error('No se pudo guardar solo el audio. Desmarca «Conservar solo el audio» para usar el MP4 completo o desactiva el guardado.')
+        }
       }
+      if(signal.aborted || !$('importer').open) return
       const record = {
-        title:song?.title || file.name.replace(/\.[^.]*$/,''),
-        artist:song?.artist || 'Local',catalogId:song?.id,...lyrics
+        title:song?.title || probe.tags?.title || file.name.replace(/\.[^.]*$/,''),
+        artist:song?.artist || probe.tags?.artist || 'Local',catalogId:song?.id,...lyrics
       }
+      if(probe.tags) record.mediaInfo = (stored===file ? 'MP4' : 'M4A')+' · '+fileSize(stored.size)
       if (persist && db) {
         try {
-          record.key = await change(store=>store.add({...record,file}))
+          record.key = await change(store=>store.add({...record,file:stored}),signal)
         } catch {
           throw Error('No se pudo guardar. Libera espacio o desmarca la casilla para usar esta sesión.')
         }
       }
-      tracks.push({...record,local:true,src})
+      tracks.push({...record,local:true,src:URL.createObjectURL(stored)})
       if(song?.duration && Math.abs(song.duration-probe.duration)>3)
         notice('La duración difiere de la ficha. Revisa la versión en Biblioteca.')
+      else if(stored!==file)
+        notice('Solo audio · '+fileSize(file.size)+' → '+fileSize(stored.size))
     } catch(e) {
-      URL.revokeObjectURL(src)
-      $('error').textContent = e.message
+      if(!signal.aborted) $('error').textContent = e.message
       return
-    } finally { submit.disabled=false }
+    } finally {
+      controls.forEach(control=>control.disabled=false)
+      if(db===null) $('remember').disabled = true
+      submit.textContent = label
+    }
     $('importer').close()
     load(tracks.length-1)
   }
@@ -269,7 +366,7 @@ const studioLibrary = (() => {
       info.textContent = track.title
       const sub = document.createElement('small')
       const origin = !track.local ? 'Demo' : track.key!=null ? 'Guardada' : 'Sesión'
-      sub.textContent = track.artist+' · '+origin
+      sub.textContent = [track.artist,origin,track.mediaInfo].filter(Boolean).join(' · ')
       info.append(sub)
       button.setAttribute('aria-pressed',tracks[index]===track)
       button.onclick = ()=>{ $('list').close(); load(tracks.indexOf(track),true) }

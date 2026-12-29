@@ -1,6 +1,6 @@
 # Lyricode
 
-Buscador de canciones y reproductor de letras animadas con seis temas visuales. La interfaz y las dos demos instrumentales se sirven como archivos estáticos. No requiere compilación, cuenta ni claves de API.
+Buscador de canciones y reproductor de letras animadas con diez temas visuales. La interfaz y las dos demos instrumentales se sirven como archivos estáticos. No requiere compilación, cuenta ni claves de API.
 
 [Abrir Discover](https://boiward.github.io/code-song-lyrics/) · [Probar las demos en Studio](https://boiward.github.io/code-song-lyrics/#studio)
 
@@ -29,13 +29,23 @@ Desde la raíz del repositorio, ejecuta `python3 -m http.server 3000 --bind 127.
 Abre **Studio** para usar el reproductor. La primera demo se muestra pausada a los 34 segundos. Pulsa el botón de pista anterior para volver al principio.
 
 - En **Biblioteca** puedes elegir entre *Medianoche* y *Órbita*. Lúmina es el nombre ficticio usado para las demos.
-- Con **Importar**, elige un MP3. **Buscar letra automáticamente** está activado por defecto. Se leen el título, el artista y el álbum de las etiquetas ID3 compatibles o se deducen del nombre del archivo. Se consultan esos datos en LRCLIB y se compara la duración en tu dispositivo. Si la coincidencia es dudosa, elige entre las versiones sugeridas o busca la ficha en Discover.
+- Con **Importar**, elige un archivo de audio o un vídeo MP4. **Buscar letra automáticamente** está activado por defecto. Se leen el título, el artista y el álbum de las etiquetas ID3 o MP4 compatibles o se deducen del nombre del archivo. Se consultan esos datos en LRCLIB y se compara la duración en tu dispositivo. Si la coincidencia es dudosa, elige entre las versiones sugeridas o busca la ficha en Discover.
 - La web solicita el texto de la versión elegida mediante [LRCLIB](https://lrclib.net/docs). Usa las marcas por palabra compatibles, las de línea o, si solo hay texto, reparte el tiempo entre las líneas. Comprueba el resultado antes de guardarlo. La cobertura y los tiempos dependen de la versión.
 - Para evitar enviar datos de la canción, desmarca la búsqueda antes de elegir el archivo. Puedes cargar un LRC o TXT, pegar la letra o corregir el resultado. Usa contenido que tengas permiso para utilizar.
-- Por defecto, el audio y la letra se guardan en IndexedDB en este navegador. Desmarca **Guardar audio y letra en este navegador** para usarlos solo hasta que recargues o cierres la pestaña.
+- Por defecto, el audio y la letra se guardan en IndexedDB en este navegador. Desmarca **Guardar canción y letra en este navegador** para usarlos solo hasta que recargues o cierres la pestaña.
 - Desde **Biblioteca** puedes quitar una canción sin borrar el archivo original. Los archivos importados no se envían a GitHub ni a otros servicios. Si cambias de navegador o de sitio tendrás que importarlos de nuevo. Conserva tus originales porque el navegador puede eliminar los datos guardados.
 - La barra espaciadora reproduce o pausa cuando el foco está fuera de los botones. Usa **+** y **−** para cambiar el tamaño de la letra. El porcentaje restablece el zoom.
 - Pulsa **F** para ocultar los controles durante una grabación. Para grabar en vertical, usa una ventana de proporción 9:16 o gira el móvil en vertical. Toca el editor o pulsa **Esc** para volver. Si el sistema tiene activada la reducción de movimiento, se muestra cada línea completa y se desactiva el movimiento de cámara.
+
+### Vídeos MP4 locales
+
+Studio reproduce el sonido y muestra únicamente la letra. La compatibilidad depende del navegador y del códec de audio del vídeo. Si el MP4 no tiene una pista de audio, el importador te avisa.
+
+- **Conservar solo el audio (M4A)** está activado por defecto al guardar un MP4. Lyricode copia la pista principal sin recodificarla. La biblioteca muestra el tamaño guardado y el original permanece intacto.
+- Desmarca esa opción para guardar el MP4 completo y reproducir su audio directamente. Si la extracción falla, Lyricode te deja elegir antes de guardar el vídeo completo.
+- Desmarca **Guardar canción y letra en este navegador** para reproducir el archivo directamente durante la sesión sin guardar una copia.
+
+La lectura y la extracción usan una copia local de [Mediabunny 1.66.8](vendor/mediabunny/NOTICE.txt) bajo [MPL 2.0](vendor/mediabunny/LICENSE). Solo se carga al importar MP4. La extracción requiere memoria para la pista de audio resultante. La versión portátil incluye la misma biblioteca.
 
 ## Temas de la letra
 
@@ -47,8 +57,14 @@ Pulsa **Temas** encima de la letra en Studio o junto al vídeo de YouTube. Puede
 - **Rock** usa letras de cartel, papel rasgado y acentos rojos.
 - **Rap** destaca la palabra actual sobre una franja verde lima.
 - **Jazz** ilumina el verso en dorado y deja a la vista las líneas anterior y siguiente.
+- **Tinta** escribe con pluma sobre papel pautado y subraya la última palabra del renglón. Incluye trazos para el alfabeto latino, las tildes, la ñ, la diéresis, los números y signos frecuentes. Si falta un trazo, la pluma revela la palabra con la tipografía del navegador.
+- **Línea 7** lleva una luz de estación en estación por un mapa de metro. Cada parada corresponde a una palabra.
+- **Umbral** acerca las palabras a través de arcos iluminados y mantiene el verso completo al pie de la imagen.
+- **Fotograma** avanza un fotograma por verso sobre un paisaje nocturno con varias capas en movimiento.
 
-Si activas la reducción de movimiento del dispositivo, la espiral se muestra sin giros animados. Los temas usan los tiempos por palabra disponibles o estiman su duración a partir de cada línea.
+Para comparar las cuatro escenas, añade `#studio?demo=tinta`, `#studio?demo=linea7`, `#studio?demo=umbral` o `#studio?demo=fotograma` a la dirección de Lyricode. La demo abre *Medianoche* en pausa en el segundo 12,9 y conserva tu preferencia guardada.
+
+Los temas usan los tiempos por palabra disponibles o estiman su duración a partir de cada línea. La reducción de movimiento desactiva los giros y los desplazamientos animados. Las cuatro escenas se dibujan localmente con Canvas y las fuentes del repositorio.
 
 Las fuentes latinas Anton, Archivo Black, DM Sans y Playfair Display se distribuyen localmente desde Fontsource bajo la SIL Open Font License 1.1. Cada archivo en `fonts/` incluye su licencia en el archivo de texto correspondiente.
 
@@ -90,7 +106,9 @@ Sin marcas de tiempo, el reproductor divide la duración entre el número de lí
 
 Con el servidor local en marcha, Python Playwright y Chromium instalados, ejecuta `python3 tests/discover.py` para comprobar el buscador con respuestas controladas. Añade `--live` para consultar las tres canciones de Persona en LRCLIB. Para Studio, ejecuta `python3 tests/smoke.py`. La prueba usa las demos para verificar el reproductor, los saltos, el zoom, el modo de enfoque y la importación local en dos tamaños de pantalla. Ejecuta `python3 tests/lyrics.py` para probar la búsqueda automática con datos simulados y `python3 tests/player.py` para comprobar la vinculación de fichas, la persistencia, el borrado y la integración de vídeo con una respuesta simulada.
 
-Usa `python3 tests/themes.py` para comprobar el selector, los cambios durante la reproducción, las marcas de tiempo y la geometría de la espiral en móvil y escritorio.
+Usa `python3 tests/themes.py` para comprobar el selector, los cambios durante la reproducción, las marcas de tiempo, la geometría de la espiral y el redibujado de las cuatro escenas al retroceder en móvil y escritorio.
+
+Ejecuta `python3 tests/mp4.py` con FFmpeg disponible en el PATH o en la variable `FFMPEG`. La prueba genera un vídeo sintético con un tono de prueba, verifica la reproducción directa y compara los paquetes AAC originales con los del M4A guardado. Para comprobar la versión portátil, configura `LYRICODE_URL` con la URL local del HTML.
 
 ## Versión portátil
 

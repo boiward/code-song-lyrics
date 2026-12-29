@@ -149,6 +149,73 @@ with sync_playwright() as playwright:
     page.click("#play")
     page.evaluate("audio.currentTime=55")
     expect(preview).to_have_text("QUÉDATE")
+    scene = page.locator("main .poster canvas")
+    for theme in ("tinta", "linea7", "umbral", "fotograma"):
+        page.goto("http://127.0.0.1:3000/#studio?demo="+theme)
+        expect(page.locator("main")).to_have_attribute("data-theme", theme)
+        expect(scene).to_have_attribute("data-word", "lado")
+        assert page.evaluate("audio.paused && Math.abs(audio.currentTime-12.9)<.1")
+        assert page.evaluate("localStorage.getItem('lyricode.theme')==='code'")
+        page.set_viewport_size(dict(width=390, height=844))
+        page.evaluate("document.fonts.ready")
+        page.evaluate("""() => {
+            buildCode({title:'Viaje',lines:[
+              [0,'¡Qué día!',[0,1,3]], [4,'Tú'], [8,'Gira'],
+              [120,'¿Café, pingüino? 1234 こんにちは 💙'], [130,'Luz']
+            ]})
+            renderCode(.65)
+        }""")
+        assert page.evaluate("""()=>{
+          renderCode(.65)
+          const canvas=document.querySelector('main .poster canvas')
+          if(canvas.dataset.word!=='¡Qué') return false
+          const copy=document.createElement('canvas')
+          copy.width=canvas.width
+          copy.height=canvas.height
+          const ctx=copy.getContext('2d',{willReadFrequently:true})
+          const at=t=>{
+            renderCode(t)
+            ctx.drawImage(canvas,0,0)
+            return ctx.getImageData(0,0,canvas.width,canvas.height).data
+          }
+          const before=at(.65)
+          // Allow minor GPU rasterization differences when replaying a frame.
+          const distance=frame=>{
+            let sum=0
+            for(let n=0;n<frame.length;n+=4) {
+              if(Math.abs(frame[n]-before[n])>20) sum++
+            }
+            return sum
+          }
+          const moving=distance(at(.9))
+          at(129.9)
+          const single=distance(at(4.8))
+          const replay=distance(at(.65))
+          renderCode(1)
+          return canvas.isConnected && canvas.dataset.word==='día!' &&
+            moving>100 && single>100 && replay<moving*.1
+        }"""), theme
+        page.emulate_media(reduced_motion="reduce")
+        assert page.evaluate("""()=>{
+          renderCode(1.1)
+          const canvas=document.querySelector("main .poster canvas")
+          const still=canvas.toDataURL()
+          renderCode(1.9)
+          return still===canvas.toDataURL()
+        }""")
+        page.emulate_media(reduced_motion="no-preference")
+        page.set_viewport_size(dict(width=1280, height=720))
+        assert page.evaluate("""()=>{
+          renderCode(125)
+          return document.querySelector('main .poster canvas').getAttribute('aria-label')
+        }""") == "¿Café, pingüino? 1234 こんにちは 💙"
+    page.click("#play")
+    for theme in ("tinta", "linea7", "umbral", "fotograma"):
+        choose(theme)
+        expect(scene).to_be_visible()
+        assert page.evaluate("!audio.paused")
+    choose("code")
+    expect(scene).to_have_count(0)
     assert not errors, errors
     browser.close()
     print("OK: temas, persistencia, giros, tiempos, reducción de movimiento y reproducción")

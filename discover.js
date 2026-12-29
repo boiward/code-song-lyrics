@@ -144,7 +144,7 @@
     icon(action,isLocal?'play':'upload')
     $('localHint').textContent = isLocal
       ? 'Esta versión está vinculada a tu biblioteca local.'
-      : 'Elige tu audio y buscaremos la letra de esta versión en LRCLIB.'
+      : 'Elige un audio o vídeo MP4 y buscaremos la letra de esta versión en LRCLIB.'
   }
   $('importDetail').disabled = true
   studioLibrary.ready.then(()=>{
@@ -255,14 +255,19 @@
     document.body.classList.toggle('browsing',mode!=='studio')
     window.scrollTo(0,0)
     if(mode==='studio'){
+      const demo = new URLSearchParams(params).get('demo')
       if(pendingTrack>=0) {
         studioReady = true
         load(pendingTrack,true)
         pendingTrack = -1
-      } else if(new URLSearchParams(params).get('demo')==='compacta') {
+      } else if(demo==='compacta') {
         studioReady = true
         lyricThemes.select('compact',false)
         load(0,false,36.8,compactDemoLines)
+      } else if(lyricScenes.has(demo)) {
+        studioReady = true
+        lyricThemes.select(demo,false)
+        load(0,false,12.9)
       } else if(!studioReady) {
         studioReady = true
         load(0,false,34.2)
