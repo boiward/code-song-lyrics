@@ -149,14 +149,26 @@ const lyricAlignment = (() => {
     return rows.map(row=>row.words)
   }
 
-  function toLRC({rows}) {
+  function formatLine(start,text,cues) {
     const stamp=transcription.stamp
+    let j=0
+    const body=cues ? text.replace(/\S+/g,token=>'<'+stamp(cues[j++])+'>'+token) : text
+    const end=cues?.length>j ? '<'+stamp(cues[j])+'>' : ''
+    return '['+stamp(start)+']'+body+end
+  }
+
+  // Older library entries store parsed verses, without the source LRC/TXT.
+  function savedText({lines,plain}) {
+    if(!lines) return plain.join('\n')
+    return lines.map(([start,text,cues])=>formatLine(ms(start),text,cues?.map(ms))).join('\n')
+  }
+
+  function toLRC({rows}) {
     return rows.map(({text,words,cues})=>{
-      let j=0
-      const body=text.replace(/\S+/g,token=>'<'+stamp(words[j++].start)+'>'+token)
-      const end=cues?.length===words.length ? '' : '<'+stamp(words.at(-1).end)+'>'
-      return '['+stamp(words[0].start)+']'+body+end
+      const times=words.map(word=>word.start)
+      if(cues?.length!==words.length) times.push(words.at(-1).end)
+      return formatLine(times[0],text,times)
     }).join('\n')
   }
-  return {prepare,align,toLRC}
+  return {prepare,align,toLRC,savedText}
 })()

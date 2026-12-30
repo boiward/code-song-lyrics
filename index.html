@@ -163,10 +163,10 @@
 </dialog>
 <dialog id="importer">
   <form method="dialog"><button data-icon="close" title="Cerrar"></button></form>
-  <h2>Importar canción</h2>
+  <h2 id="importTitle">Importar canción</h2>
   <p id="importContext"></p>
   <form id="add">
-    <div class="lyricModes" role="group" aria-label="Origen de la letra">
+    <div id="lyricModes" class="lyricModes" role="group" aria-label="Origen de la letra">
       <button type="button" id="regularMode" aria-pressed="true">Buscar o importar</button>
       <button type="button" id="aiMode" aria-pressed="false">✦ IA local <small>Beta</small></button>
     </div>
@@ -174,7 +174,7 @@
       <label class="remember"><input id="autoLyrics" type="checkbox" checked> Buscar letra automáticamente</label>
       <p class="help">La búsqueda envía a LRCLIB la ficha o datos de las etiquetas y del nombre del archivo.</p>
     </div>
-    <label>Audio o vídeo MP4<input id="file" type="file" accept="audio/*,video/mp4,.mp4" required></label>
+    <label id="mediaPicker">Audio o vídeo MP4<input id="file" type="file" accept="audio/*,video/mp4,.mp4" required></label>
     <p id="mediaStatus" role="status"></p>
     <p id="lookupStatus" role="status"></p>
     <select id="editions" aria-label="Versión de la letra" hidden></select>

@@ -2,7 +2,10 @@
 
 // Keep files in a separate database so the favorites schema remains unchanged.
 const studioLibrary = (() => {
-  let db, selection
+  let db, selection, editing
+  function addTrack(record) {
+    tracks.push({...record,src:URL.createObjectURL(record.file),local:true})
+  }
   const ready = new Promise((resolve,reject)=>{
     const open = indexedDB.open('lyricode-studio',1)
     open.onupgradeneeded = ()=>open.result.createObjectStore('songs',{keyPath:'key',autoIncrement:true})
@@ -12,9 +15,7 @@ const studioLibrary = (() => {
       const read = db.transaction('songs').objectStore('songs').getAll()
       read.onerror = reject
       read.onsuccess = ()=>{
-        for (const {file,...record} of read.result) {
-          tracks.push({...record,src:URL.createObjectURL(file),local:true})
-        }
+        read.result.forEach(addTrack)
         resolve()
       }
     }
@@ -239,17 +240,24 @@ const studioLibrary = (() => {
     $('syncHint').textContent = originalLyrics ? 'Tiempos de IA aplicados. Conservamos la letra original.' :
       complete ? 'La letra ya tiene tiempos por palabra.' : 'Añade tiempos por palabra sin cambiar el texto.'
   }
-  $('syncLyrics').onclick = ()=>{
+  function startSync(text,track=null) {
     try {
-      const source = lyricAlignment.prepare($('lyrics').value)
+      const source = lyricAlignment.prepare(text)
       if(source.complete) return
       clearDraft()
-      reference = {...source,text:$('lyrics').value,status:status.textContent}
+      reference = {...source,text,status:status.textContent}
       $('error').textContent = ''
+      if(track) {
+        editing = track
+        mediaTask = new AbortController()
+        selectedMedia = inspectFile(track.file,mediaTask.signal)
+      }
       mode(true)
+      if(track) openImporter(track)
       $('aiLanguage').focus()
-    } catch(e) { $('error').textContent = e.message }
+    } catch(e) { $(track?'libraryError':'error').textContent = e.message }
   }
+  $('syncLyrics').onclick = ()=>startSync($('lyrics').value)
   $('restoreLyrics').onclick = ()=>{
     $('lyrics').value = originalLyrics
     if(automatic) automatic = originalLyrics
@@ -264,9 +272,10 @@ const studioLibrary = (() => {
     reference = null
     clearDraft()
   }
+  const currentFile = ()=>editing?.file || $('file').files[0]
   function recognitionControls(busy) {
     $('aiLanguage').disabled = busy
-    $('generateLyrics').disabled = !$('file').files[0] || busy
+    $('generateLyrics').disabled = !currentFile() || busy
     $('generateLyrics').hidden = busy
     $('aiIntro').hidden = panel.querySelector('.aiControls').hidden = !!draft
     $('syncIntro').hidden = !reference || !!draft
@@ -339,9 +348,10 @@ const studioLibrary = (() => {
   }
   $('stopAI').onclick = ()=>{
     stopRecognition()
-    $('aiStatus').textContent = 'Transcripción cancelada.'
+    $('aiStatus').textContent = reference ? 'Sincronización cancelada.' : 'Transcripción cancelada.'
   }
   $('discardLyrics').onclick = ()=>{
+    if(editing) return $('importer').close()
     if(reference) {
       exitSync()
       mode(false)
@@ -485,12 +495,13 @@ const studioLibrary = (() => {
       compare(false)
     }
     else $('aiStatus').textContent = 'Borrador · '+rows.length+' versos · '+rows.flat().length+' palabras. Revisa los posibles errores de la voz cantada.'
-    $('useLyrics').textContent = reference ? 'Aplicar tiempos' : $('lyrics').value ? 'Reemplazar letra con este borrador' : 'Usar esta letra'
+    $('useLyrics').textContent = editing?.key!=null ? 'Guardar tiempos' : reference ? 'Aplicar tiempos' :
+      $('lyrics').value ? 'Reemplazar letra con este borrador' : 'Usar esta letra'
     $('aiReview').hidden = false
     highlight()
   }
   $('generateLyrics').onclick = async ()=>{
-    const file = $('file').files[0]
+    const file = currentFile()
     if(!file || recognition || panel.hidden) return
     clearDraft()
     const task = recognition = new AbortController()
@@ -526,8 +537,8 @@ const studioLibrary = (() => {
       }
     }
   }
-  $('useLyrics').onclick = ()=>{
-    if(!draft) return
+  $('useLyrics').onclick = async ()=>{
+    if(!draft || $('useLyrics').disabled) return
     try {
       const texts = [...$('aiLines').querySelectorAll('textarea')].map(input=>input.value)
       const text = reference ? lyricAlignment.toLRC(reference) : transcription.toLRC(draft,texts)
@@ -536,6 +547,10 @@ const studioLibrary = (() => {
       if(reference) {
         if(parsed.lines.length!==reference.rows.length || parsed.lines.some((line,i)=>line[1]!==reference.rows[i].text))
           throw Error('No se puede aplicar la sincronización sin cambiar la letra. Se conserva el original.')
+        if(editing) {
+          await saveTimings(editing,parsed.lines,reference.text,mediaTask.signal)
+          return
+        }
         originalLyrics = reference.text
         $('lyrics').value = text
         if(automatic) automatic = text
@@ -587,6 +602,9 @@ const studioLibrary = (() => {
 
   function openImporter(song=null) {
     selection = song
+    $('importTitle').textContent = editing ? 'Sincronizar con IA' : 'Importar canción'
+    $('mediaPicker').hidden = $('lyricModes').hidden = !!editing
+    $('file').required = !editing
     $('importContext').textContent = song
       ? [song.title,song.artist,song.album,song.duration && time(song.duration)].filter(Boolean).join(' · ')
       : ''
@@ -595,6 +613,7 @@ const studioLibrary = (() => {
   }
   $('upload').onclick = ()=>openImporter()
   $('importer').onclose = ()=>{
+    editing = selection = null
     reference = originalLyrics = null
     clearDraft()
     mode(false)
@@ -670,7 +689,7 @@ const studioLibrary = (() => {
           throw Error('No se pudo guardar. Libera espacio o desmarca la casilla para usar esta sesión.')
         }
       }
-      tracks.push({...record,local:true,src:URL.createObjectURL(stored)})
+      addTrack({...record,file:stored})
       if(song?.duration && Math.abs(song.duration-probe.duration)>3)
         notice('La duración difiere de la ficha. Revisa la versión en Biblioteca.')
       else if(stored!==file)
@@ -685,6 +704,49 @@ const studioLibrary = (() => {
     }
     $('importer').close()
     load(tracks.length-1)
+  }
+
+  async function saveTimings(track,lines,text,signal) {
+    function apply(record) {
+      record.originalLyrics ??= text
+      record.lines = lines
+      delete record.plain
+    }
+    $('useLyrics').disabled = $('discardLyrics').disabled = true
+    $('error').textContent = ''
+    let stale = false
+    try {
+      if(track.key!=null) {
+        // Read and update the same entry atomically. Another tab may have
+        // deleted or synchronized the song while Whisper was running.
+        await change(store=>{
+          const read = store.get(track.key)
+          read.onsuccess = ()=>{
+            const record = read.result
+            if(!record || lyricAlignment.savedText(record)!==text) {
+              stale = true
+              store.transaction.abort()
+              return
+            }
+            apply(record)
+            store.put(record)
+          }
+          return read
+        },signal)
+      }
+    } catch {
+      if(!signal.aborted) $('error').textContent = stale ?
+        'La canción cambió o se eliminó en otra pestaña. Recarga la página para actualizar la biblioteca.' :
+        'No se pudieron guardar los tiempos. Comprueba el espacio disponible y vuelve a intentarlo.'
+      return
+    } finally {
+      $('useLyrics').disabled = $('discardLyrics').disabled = false
+    }
+    apply(track)
+    track.playOriginal = false
+    if(tracks[index]===track && Number.isFinite(audio.duration)) buildCode(track)
+    if(!signal.aborted) $('importer').close()
+    renderLibrary(track)
   }
 
   function removeControl(track,row) {
@@ -710,7 +772,7 @@ const studioLibrary = (() => {
     row.append(remove)
   }
 
-  function renderLibrary() {
+  function renderLibrary(updated) {
     $('libraryError').textContent = ''
     $('tracks').replaceChildren()
     for (const track of tracks) {
@@ -724,11 +786,22 @@ const studioLibrary = (() => {
       info.textContent = track.title
       const sub = document.createElement('small')
       const origin = !track.local ? 'Demo' : track.key!=null ? 'Guardada' : 'Sesión'
-      sub.textContent = [track.artist,origin,track.mediaInfo].filter(Boolean).join(' · ')
+      const complete = track.local && track.lines?.every(line=>line[2])
+      const timingLabel = complete && !track.originalLyrics ? 'Por palabra' : ''
+      sub.textContent = [track.artist,origin,track.mediaInfo,timingLabel].filter(Boolean).join(' · ')
       info.append(sub)
       button.setAttribute('aria-pressed',tracks[index]===track)
       button.onclick = ()=>{ $('list').close(); load(tracks.indexOf(track),true) }
       row.append(button)
+      if(track.local) removeControl(track,row)
+      if(track.local && !complete) {
+        const sync = document.createElement('button')
+        sync.className = 'syncTrack'
+        sync.textContent = '✦ Sincronizar con IA'
+        sync.setAttribute('aria-label','Sincronizar con IA · '+track.title)
+        sync.onclick = ()=>startSync(lyricAlignment.savedText(track),track)
+        row.append(sync)
+      }
       if(track.originalLyrics) {
         // Compare the two versions without modifying the saved recording.
         const timing = document.createElement('select')
@@ -742,8 +815,8 @@ const studioLibrary = (() => {
         }
         row.append(timing)
       }
-      if(track.local) removeControl(track,row)
       $('tracks').append(row)
+      if(track===updated) row.querySelector('select').focus()
     }
   }
   $('library').onclick = $('track').onclick = async ()=>{

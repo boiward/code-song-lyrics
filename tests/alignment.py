@@ -28,8 +28,9 @@ export async function pipeline(){
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=shutil.which('chromium'), args=['--mute-audio'])
-    page = browser.new_page(viewport={'width': 390, 'height': 844})
-    page.set_default_timeout(8000)
+    context = browser.new_context(viewport={'width': 390, 'height': 844})
+    context.set_default_timeout(8000)
+    page = context.new_page()
     errors, urls = [], []
     page.on('pageerror', lambda e: errors.append(str(e)))
 
@@ -46,7 +47,7 @@ with sync_playwright() as p:
         else:
             route.abort()
 
-    page.route('https://**/*', serve)
+    context.route('https://**/*', serve)
     page.goto('http://127.0.0.1:3000/#studio')
     page.wait_for_selector('.current')
     page.click('#upload')
@@ -131,6 +132,77 @@ with sync_playwright() as p:
     assert page.evaluate("parseLyrics($('lyrics').value).lines.map(r=>r[1])") == ['Sigue corazón','Tal vez']
     page.click('#restoreLyrics')
     assert page.input_value('#lyrics') == 'Sigue corazón\nTal vez'
+
+    # A session-only song can also be aligned without writing it to storage.
+    page.uncheck('#remember')
+    page.click('#add .primary')
+    page.wait_for_function("tracks[index].plain")
+    page.click('#library')
+    page.click('#tracks .syncTrack')
+    expect(page.locator('#file')).to_be_hidden()
+    page.click('#generateLyrics')
+    page.click('#useLyrics')
+    expect(page.locator('#importer')).to_be_hidden()
+    assert page.evaluate("tracks[index].originalLyrics") == 'Sigue corazón\nTal vez'
+    assert page.evaluate("!tracks[index].plain && tracks[index].lines.every(line=>line[2])")
+    page.reload()
+    page.evaluate('studioLibrary.ready')
+    assert page.evaluate("tracks.filter(t=>t.local).length") == 1
+
+    # Import without AI, then reopen the saved recording after a fresh load.
+    page.click('#upload')
+    expect(page.locator('#file')).to_be_visible()
+    page.set_input_files('#file', demo)
+    expect(page.locator('#lyrics')).to_have_value(source)
+    page.click('#add .primary')
+    page.wait_for_function("tracks[index].local && !tracks[index].originalLyrics")
+    key = page.evaluate("tracks[index].key")
+    # Keep a second tab on the old entry while the first one saves new cues.
+    other = context.new_page()
+    other.on('pageerror', lambda e: errors.append(str(e)))
+    other.goto('http://127.0.0.1:3000/#studio')
+    other.click('#library')
+    other.click('#tracks .syncTrack')
+    other.click('#generateLyrics')
+    expect(other.locator('#aiReview')).to_be_visible()
+    page.bring_to_front()
+    page.reload()
+    page.evaluate('studioLibrary.ready')
+    urls.clear()
+    page.click('#library')
+    expect(page.locator('#tracks .syncTrack')).to_have_count(1)
+    page.locator('#tracks .pick').last.click()
+    page.wait_for_function("!audio.paused && !$('seek').disabled")
+    page.evaluate("audio.pause(); audio.currentTime=6")
+    page.click('#library')
+    page.click('#tracks .syncTrack')
+    page.click('#generateLyrics')
+    page.click('#discardLyrics')
+    expect(page.locator('#list')).to_be_visible()
+    assert page.evaluate("!tracks[index].originalLyrics && !tracks[index].lines[0][2]")
+    page.click('#tracks .syncTrack')
+    page.click('#generateLyrics')
+    expect(page.locator('#useLyrics')).to_have_text('Guardar tiempos')
+    page.click('#useLyrics')
+    expect(page.locator('#importer')).to_be_hidden()
+    expect(page.locator('#tracks .syncTrack')).to_have_count(0)
+    assert page.evaluate("audio.paused && Math.abs(audio.currentTime-6)<.1")
+    assert page.evaluate("tracks[index].lines") == result
+    assert not any('lrclib.net' in u for u in urls)
+    other.bring_to_front()
+    other.click('#useLyrics')
+    expect(other.locator('#error')).to_contain_text('otra pestaña')
+    assert other.evaluate("!tracks.at(-1).originalLyrics")
+    other.close()
+    page.bring_to_front()
+    page.reload()
+    page.evaluate('studioLibrary.ready')
+    assert page.evaluate("tracks.filter(t=>t.local).length") == 2
+    assert page.evaluate("tracks.at(-1).key") == key
+    assert page.evaluate("tracks.at(-1).catalogId") == 96
+    assert page.evaluate("tracks.at(-1).file.size") == len(demo['buffer'])
+    assert page.evaluate("tracks.at(-1).lines") == result
+    assert page.evaluate("parseLyrics(tracks.at(-1).originalLyrics)") == page.evaluate("text=>parseLyrics(text)",source)
     assert not errors,errors
     browser.close()
     print('OK: texto, coros, marcas originales, cancelación, revisión, comparación y biblioteca')

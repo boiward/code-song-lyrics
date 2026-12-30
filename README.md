@@ -39,6 +39,10 @@ Abre **Studio** para usar el reproductor. La primera demo se muestra pausada a l
 
 ### Sincronizar una letra existente con IA
 
+**Si la canción ya está en Biblioteca**, abre **Studio → Biblioteca** en el mismo sitio y perfil del navegador donde la guardaste. Pulsa **Sincronizar con IA** debajo del título, elige el idioma y pulsa **Sincronizar**. Lyricode usa el audio y la letra guardados sin pedir el archivo ni consultar de nuevo a LRCLIB. Compara **Original** y **Con IA** antes de pulsar **Guardar tiempos** o **Descartar**. La canción conserva su lugar en la biblioteca y puedes volver a los tiempos originales con el selector. Las canciones de sesión solo conservan los cambios hasta que recargues la página.
+
+**Si vas a importar una canción nueva**, sigue estos pasos.
+
 1. En **Studio → Importar → Buscar o importar**, elige el audio o MP4. Comprueba que la versión de LRCLIB corresponde a tu grabación. También puedes cargar un LRC o TXT o pegar la letra.
 2. Pulsa **Sincronizar con IA**, elige el idioma y pulsa **Sincronizar**. Si todos los versos tienen marcas por palabra, Lyricode las usa directamente y omite el análisis.
 3. Escucha y alterna entre **Original** y **Con IA**. Pulsa el tiempo de un verso para escucharlo. **Solo dudas** filtra las líneas con coincidencias aproximadas, palabras estimadas o fragmentos sin reconocer.
@@ -132,7 +136,7 @@ Ejecuta `python3 tests/mp4.py` con FFmpeg disponible en el PATH o en la variable
 
 Ejecuta `python3 tests/transcription.py` para probar la decodificación, la cancelación, las marcas por palabra entre fragmentos, la corrección y el guardado. La prueba sustituye el modelo por respuestas controladas para no descargarlo.
 
-Ejecuta `python3 tests/alignment.py` para comprobar la sincronización híbrida con respuestas controladas de LRCLIB y Whisper. Incluye versos repetidos, texto sin tiempos, signos y tildes, ausencia de coincidencias, revisión y conservación de la letra original al recargar.
+Ejecuta `python3 tests/alignment.py` para comprobar la sincronización híbrida con respuestas controladas de LRCLIB y Whisper. Incluye versos repetidos, texto sin tiempos, signos y tildes, ausencia de coincidencias, revisión y conservación de la letra original al recargar. También comprueba la sincronización desde Biblioteca para archivos guardados y de sesión.
 
 ## Versión portátil
 
