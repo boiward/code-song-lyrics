@@ -788,7 +788,8 @@ const studioLibrary = (() => {
       const origin = !track.local ? 'Demo' : track.key!=null ? 'Guardada' : 'Sesión'
       const complete = track.local && track.lines?.every(line=>line[2])
       const timingLabel = complete && !track.originalLyrics ? 'Por palabra' : ''
-      sub.textContent = [track.artist,origin,track.mediaInfo,timingLabel].filter(Boolean).join(' · ')
+      const montage = track.director?.enabled ? 'Director' : ''
+      sub.textContent = [track.artist,origin,track.mediaInfo,timingLabel,montage].filter(Boolean).join(' · ')
       info.append(sub)
       button.setAttribute('aria-pressed',tracks[index]===track)
       button.onclick = ()=>{ $('list').close(); load(tracks.indexOf(track),true) }
@@ -825,5 +826,24 @@ const studioLibrary = (() => {
     $('list').showModal()
   }
 
-  return {ready,linked,openImporter}
+  // Update only the sequence so a simultaneous lyric edit stays intact.
+  async function saveDirector(track,plan) {
+    if(track.key!=null) {
+      await change(store=>{
+        const read = store.get(track.key)
+        read.onsuccess = ()=>{
+          const record = read.result
+          if(!record || JSON.stringify(record.director)!==JSON.stringify(track.director)) {
+            store.transaction.abort()
+            return
+          }
+          record.director = plan
+          store.put(record)
+        }
+        return read
+      })
+    }
+    track.director = plan
+  }
+  return {ready,linked,openImporter,saveDirector}
 })()

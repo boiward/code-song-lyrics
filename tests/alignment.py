@@ -157,6 +157,12 @@ with sync_playwright() as p:
     page.click('#add .primary')
     page.wait_for_function("tracks[index].local && !tracks[index].originalLyrics")
     key = page.evaluate("tracks[index].key")
+    page.click('#directorToggle')
+    page.click('#dirSuggest')
+    page.click('#dirSave')
+    expect(page.locator('#directorPanel')).to_be_hidden()
+    sequence = page.evaluate('tracks[index].director')
+    assert len(sequence['cuts']) == 5
     # Keep a second tab on the old entry while the first one saves new cues.
     other = context.new_page()
     other.on('pageerror', lambda e: errors.append(str(e)))
@@ -199,6 +205,7 @@ with sync_playwright() as p:
     page.evaluate('studioLibrary.ready')
     assert page.evaluate("tracks.filter(t=>t.local).length") == 2
     assert page.evaluate("tracks.at(-1).key") == key
+    assert page.evaluate("tracks.at(-1).director") == sequence
     assert page.evaluate("tracks.at(-1).catalogId") == 96
     assert page.evaluate("tracks.at(-1).file.size") == len(demo['buffer'])
     assert page.evaluate("tracks.at(-1).lines") == result

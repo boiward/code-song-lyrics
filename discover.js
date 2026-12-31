@@ -260,14 +260,17 @@
         studioReady = true
         load(pendingTrack,true)
         pendingTrack = -1
+      } else if(demo==='director') {
+        studioReady = true
+        load(0,false,5,null,demo)
       } else if(demo==='compacta') {
         studioReady = true
         lyricThemes.select('compact',false)
-        load(0,false,36.8,compactDemoLines)
+        load(0,false,36.8,compactDemoLines,demo)
       } else if(lyricScenes.has(demo)) {
         studioReady = true
         lyricThemes.select(demo,false)
-        load(0,false,12.9)
+        load(0,false,12.9,null,demo)
       } else if(!studioReady) {
         studioReady = true
         load(0,false,34.2)

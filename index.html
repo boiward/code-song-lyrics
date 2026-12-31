@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="discover.css">
 <link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="director.css">
 <script defer src="scenes.js"></script>
 <script defer src="pulse.js"></script>
 <script defer src="themes.js"></script>
@@ -19,6 +20,7 @@
 <script defer src="transcription.js"></script>
 <script defer src="alignment.js"></script>
 <script defer src="library.js"></script>
+<script defer src="director.js"></script>
 <script defer src="video.js"></script>
 <script defer src="discover.js"></script>
 </head>
@@ -121,6 +123,7 @@
     <div class="lights"><b></b><b></b><b></b></div>
     <div class="tab"><strong>JS</strong><span id="filename"></span><b></b></div>
     <button id="studioThemes" class="themeToggle" data-icon="palette">Temas</button>
+    <button id="directorToggle" data-icon="clapper" title="Modo Director" aria-expanded="false" aria-controls="directorPanel" disabled><span>Director</span></button>
     <details id="pulse">
       <summary aria-label="Pulso musical" title="Pulso musical">
         <span id="pulseIcon" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span><span>Pulso</span>
@@ -142,6 +145,29 @@
     <i></i><button id="focusMode" data-icon="focus" title="Modo enfoque (F)"></button>
   </nav>
   <section aria-label="Letra animada"><div id="scene" class="scene"></div><div id="code" class="editorCode"></div></section>
+  <div id="directorPanel" role="region" aria-label="Modo Director" hidden>
+    <div class="dirTop">
+      <strong>Modo Director</strong>
+      <button id="dirEnabled" role="switch" aria-label="Activar secuencia" aria-checked="true">Activo</button>
+      <time id="dirClock"></time>
+      <button id="dirAdd" data-icon="plus">Cambio aquí</button>
+      <button id="dirCancel">Cancelar</button>
+      <button id="dirSave">Guardar</button>
+    </div>
+    <div id="dirRail">
+      <div id="dirSegments" role="group" aria-label="Tramos de la canción"></div>
+      <div id="dirHead"></div>
+    </div>
+    <div class="dirEdit">
+      <select id="dirIndex" aria-label="Elegir tramo"></select>
+      <label for="dirTime">Inicio</label>
+      <input id="dirTime" aria-label="Inicio del tramo en minutos y segundos" title="Inicio · minutos y segundos" autocomplete="off" spellcheck="false">
+      <select id="dirTheme" aria-label="Tema del tramo"></select>
+      <button id="dirRemove" data-icon="trash" title="Eliminar cambio"></button>
+      <span id="dirHint" role="status"></span>
+      <button id="dirSuggest" title="Proponer una secuencia según los tiempos de los versos">✦ Proponer</button>
+    </div>
+  </div>
   <footer>
     <span data-icon="branch">main</span><span data-icon="check">0</span><span data-icon="warning">0</span>
     <span id="location"></span><span>UTF-8</span><span data-icon="braces">JavaScript</span>

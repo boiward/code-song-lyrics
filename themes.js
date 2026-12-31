@@ -1,6 +1,6 @@
 'use strict'
 
-// A single selection drives both lyric views. Each retains its own clock.
+// The saved preference is shared. A director sequence overrides just one view.
 const lyricThemes = (() => {
   const styles = [
     ['code','Código','Editor y cursor'],
@@ -28,6 +28,7 @@ const lyricThemes = (() => {
   function attach(section,redraw) {
     const shell = section.parentElement
     const toggle = shell.querySelector('.themeToggle')
+    let override = null, pick, manualPick
     const menu = document.createElement('div')
     menu.className = 'themeMenu'
     menu.hidden = true
@@ -38,6 +39,7 @@ const lyricThemes = (() => {
     toggle.setAttribute('aria-expanded','false')
     section.append(menu)
     function close() {
+      pick = null
       menu.hidden = true
       toggle.setAttribute('aria-expanded','false')
     }
@@ -46,20 +48,22 @@ const lyricThemes = (() => {
       button.dataset.style = id
       button.innerHTML = '<span>'+name+'</span><small>'+description+'</small>'
       button.onclick = ()=>{
+        const action = pick || manualPick || select
         close()
-        select(id)
+        action(id)
         toggle.focus({preventScroll:true})
       }
       menu.append(button)
     }
-    toggle.onclick = ()=>{
-      if(!menu.hidden) return close()
+    function open(callback) {
+      pick = callback
       menu.hidden = false
       toggle.setAttribute('aria-expanded','true')
       const current = menu.querySelector('[aria-pressed=true]')
       current.focus({preventScroll:true})
       menu.scrollTop = current.offsetTop + (current.offsetHeight-menu.clientHeight)/2
     }
+    toggle.onclick = ()=>menu.hidden ? open() : close()
     document.addEventListener('click',e=>{
       if(!menu.hidden && !toggle.contains(e.target) && !menu.contains(e.target)) close()
     })
@@ -74,17 +78,26 @@ const lyricThemes = (() => {
       if(e.relatedTarget && !menu.contains(e.relatedTarget) && !toggle.contains(e.relatedTarget)) close()
     })
     function sync() {
-      shell.dataset.theme = selected
+      const theme = override ?? selected
+      if(shell.dataset.theme===theme) return
+      shell.dataset.theme = theme
       for(const button of menu.children) {
-        const chosen = button.dataset.style===selected
+        const chosen = button.dataset.style===theme
         button.setAttribute('aria-pressed',chosen)
         if(chosen) toggle.title = 'Temas · '+button.firstChild.textContent
       }
+      redraw()
     }
     sync()
-    views.push(()=>{sync();redraw()})
+    views.push(sync)
+    return {
+      get current(){return override ?? selected},
+      direct(id){override=id;sync()},
+      onPick(callback){manualPick=callback},
+      open,close
+    }
   }
-  return {attach,select,get current(){return selected}}
+  return {attach,select,styles,get current(){return selected}}
 })()
 
 // The fallback clock weights words by length. Exact LRC starts always win.
@@ -118,7 +131,7 @@ function createEditor(code,filename,position,clock,pulse=silentPulse) {
     clear()
     song = track
     duration = seconds
-    if(lyricThemes.current==='code') return original.buildCode(track,seconds)
+    if(themes.current==='code') return original.buildCode(track,seconds)
     filename.textContent = track.title
     const lines = track.lines || track.plain.map((text,i)=>[i*seconds/track.plain.length,text])
     verses = lines.map((line,i)=>timedVerse(line,lines[i+1]?.[0]??seconds))
@@ -131,7 +144,7 @@ function createEditor(code,filename,position,clock,pulse=silentPulse) {
     const i = Math.max(0,verses.findLastIndex(row=>row.start<=t))
     const w = section.clientWidth, h = section.clientHeight
     if(!w || !h) return
-    const theme = lyricThemes.current
+    const theme = themes.current
     const scale = Number(code.style.getPropertyValue('--zoom')) || 1
     const dimensions = [w,h,scale,reduced.matches].join('/')
     const scene = lyricScenes.has(theme)
@@ -153,9 +166,9 @@ function createEditor(code,filename,position,clock,pulse=silentPulse) {
     const fraction = Math.min(1,Math.max(0,(t-row.starts[k])/Math.max(.01,row.starts[k+1]-row.starts[k])))
     paint(t-row.start,k,fraction,i,reduced.matches ? silentPulse : pulse)
   }
-  lyricThemes.attach(section,()=>{if(song) buildCode(song,duration)})
+  const themes = lyricThemes.attach(section,()=>{if(song) buildCode(song,duration)})
   document.fonts.addEventListener('loadingdone',()=>{if(verses){size=null;renderCode()}})
-  return {buildCode,renderCode,clear}
+  return {buildCode,renderCode,clear,themes}
 }
 
 function posterVerse(stage,verses,i,w,h,zoom,theme) {

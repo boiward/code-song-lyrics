@@ -1,0 +1,99 @@
+#directorToggle{flex:none;gap:6px;margin-right:9px;padding:7px 10px;font:600 13px Arial;color:#ffd4a6;background:#402f2b}
+#directorToggle:hover,#directorToggle[aria-expanded=true]{box-shadow:inset 0 0 0 1px #ffd4a6}
+#directorToggle.directing{color:#2b1a12;background:#ffcb96}
+#directorToggle svg{height:17px;stroke-width:2.3}
+.focus #directorPanel,#directorPanel:not([hidden])+footer{display:none}
+#directorPanel{padding:12px 18px;background:#191824;border-top:1px solid #42394e;font-size:13px;flex:none}
+.dirTop,.dirEdit{display:flex;gap:8px;align-items:center}
+.dirTop strong{font:700 16px DM,Arial;margin-right:4px}
+#directorPanel button{padding:8px 11px;gap:4px;min-height:32px;font-weight:600;white-space:nowrap}
+#directorPanel svg{width:16px;height:16px}
+#dirClock{font:14px var(--mono);color:#ffce9e;margin-left:auto}
+#dirEnabled{font-size:12px;color:#c2bdd4}
+#dirEnabled:before{content:"";width:26px;height:16px;border-radius:10px;background:radial-gradient(circle at 8px,#f7f1ff 5px,transparent 6px) #5c5671}
+#dirEnabled[aria-checked=true]:before{background:radial-gradient(circle at 18px,#291b18 5px,transparent 6px) #ffbf84}
+#dirEnabled[aria-checked=true]{color:#ffd6ae}
+#dirAdd,#dirSuggest{background:#362e45;color:#e1d2ff}
+#dirSave{background:#ad90ff;color:#190f2c}
+#dirAdd:hover,#dirSuggest:hover,#dirSave:hover{filter:brightness(1.2)}
+#dirRail{position:relative;margin:13px 3px;height:44px;background:#0d0c16;border-radius:7px}
+#dirSegments{position:absolute;inset:0;touch-action:pan-y}
+#dirSegments [data-cut]{--tone:#89edce;position:absolute;inset-block:0;padding:0;border:0;border-radius:5px;min-height:0;background:linear-gradient(transparent,#0003),color-mix(in srgb,var(--tone) 21%,#110f20);color:var(--tone);box-shadow:inset 0 3px var(--tone),inset 1px 0 #0d0c16,inset -1px 0 #0d0c16}
+#dirSegments [data-cut=spiral]{--tone:#cbabff}
+#dirSegments [data-cut=compact]{--tone:#ffc68a}
+#dirSegments [data-cut=rock]{--tone:#ff8069}
+#dirSegments [data-cut=rap]{--tone:#d6ff69}
+#dirSegments [data-cut=jazz]{--tone:#ffdf81}
+#dirSegments [data-cut=tinta]{--tone:#9bcfff}
+#dirSegments [data-cut=linea7]{--tone:#ffe98a}
+#dirSegments [data-cut=umbral]{--tone:#ff9565}
+#dirSegments [data-cut=fotograma]{--tone:#ffa8c6}
+#dirSegments [data-cut][aria-pressed=true]{outline:1px solid var(--tone);outline-offset:1px;z-index:1}
+#dirSegments [data-cut]:hover,#dirSegments .playing{filter:brightness(1.27)}
+#dirSegments [data-cut]{container-type:inline-size}
+#dirSegments [data-cut] span:last-child{overflow:hidden;text-overflow:ellipsis;margin:0 6px}
+.dirHandle{position:absolute;left:-6px;width:14px;inset-block:0;cursor:ew-resize;touch-action:none;z-index:2}
+.dirHandle:before{content:"";display:block;width:3px;height:15px;margin:auto;background:var(--tone);border-radius:2px;position:absolute;inset:0}
+#dirHead{position:absolute;inset-block:-5px;left:0;width:2px;transform:translateX(-1px);background:white;box-shadow:0 0 5px #070414;z-index:3;pointer-events:none}
+#dirHead:before{content:"";position:absolute;left:-4px;top:-2px;width:10px;height:8px;background:white;clip-path:polygon(0 0,100% 0,100% 55%,50% 100%,0 55%)}
+.dirEdit select,#dirTime{border:1px solid #494458;color:white;border-radius:7px;padding:7px 8px;background:#252334;font:13px Arial;height:33px;min-width:0}
+#dirTime{font:13px var(--mono);width:85px;text-align:center}
+#dirIndex{max-width:188px}
+.dirEdit label{font-weight:400;color:#beb8cd}
+#dirTime:disabled{opacity:.68}
+#dirRemove:hover{color:#ff9caa}
+#dirHint{color:#b7b1cb;font-size:12px;flex:1;text-align:right}
+@media(max-width:970px){
+  .dirEdit{flex-wrap:wrap}
+  #dirHint{order:5;flex-basis:100%;text-align:left}
+  #dirSuggest{margin-left:auto}
+}
+@media(max-width:790px){
+  #directorToggle span,.dirTop strong,.dirEdit label{display:none}
+  #directorToggle{margin-right:4px;padding-inline:8px}
+  #directorPanel{padding:10px}
+  .dirTop,.dirEdit{gap:5px}
+  #dirIndex{flex:1}
+}
+@media(max-width:600px){
+  #directorPanel{padding:10px 9px}
+  #directorPanel button{padding-inline:7px;font-size:12px}
+  .dirTop,.dirEdit{display:grid;gap:5px}
+  .dirTop{grid-template-columns:auto 1fr auto auto}
+  .dirTop strong{display:block;font-size:14px;margin:0}
+  #directorPanel #dirEnabled{justify-self:start;font-size:0;gap:0;padding-inline:3px}
+  #dirClock{grid-column:1/3;grid-row:2;margin:0 2px;font-size:14px}
+  #dirAdd{grid-column:3/-1;grid-row:2}
+  .dirEdit{grid-template-columns:minmax(0,1fr) auto auto}
+  #dirIndex{grid-column:1/3;max-width:none}
+  #dirSuggest{grid-column:3;grid-row:2;width:100%}
+  .dirEdit select,#dirTime{padding-inline:4px;font-size:12px}
+  #dirTime{width:100%}
+  #dirHint{grid-column:1/-1;line-height:1.3;margin:1px 0 0 2px}
+  #dirRail{height:38px;margin:11px 3px}
+  #dirSegments [data-cut]{padding:0;min-height:0}
+}
+@media(max-width:470px){
+  #studioThemes{font-size:0;gap:0;margin-right:3px}
+  #studioThemes svg{height:18px}
+}
+@media(max-width:350px){
+  .dirTop strong{font-size:12px}
+  #directorPanel button{padding-inline:5px}
+  #dirSegments [data-cut] span:last-child{margin:0 4px;font-size:11px}
+}
+@container (max-width:90px){
+  #dirSegments [data-cut] span:last-child{font-size:11px;margin-inline:4px}
+}
+@container (max-width:65px){
+  #dirSegments [data-cut] span:last-child{font-size:0;margin-inline:2px}
+  #dirSegments [data-cut] span:last-child:after{content:attr(data-number);font:600 12px var(--mono)}
+}
+@media(max-height:500px){
+  body:not(.browsing):has(#directorPanel:not([hidden])) header{display:none}
+  #dirHint{display:none}
+  #directorPanel{padding:4px 9px;max-height:46dvh;overflow:auto}
+  #dirRail{height:28px;margin-block:9px}
+  #directorPanel button,.dirEdit select,#dirTime{padding-block:4px;min-height:26px;height:26px}
+  #dirSegments [data-cut]{height:100%;padding:0}
+}

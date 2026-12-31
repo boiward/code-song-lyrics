@@ -4,6 +4,8 @@ Buscador de canciones y reproductor de letras animadas con diez temas visuales. 
 
 [Abrir Discover](https://boiward.github.io/code-song-lyrics/) · [Probar las demos en Studio](https://boiward.github.io/code-song-lyrics/#studio)
 
+[Probar el Modo Director](https://boiward.github.io/code-song-lyrics/#studio?demo=director). Pulsa ▶ para ver cómo *Medianoche* pasa de Código a Tinta, Espiral, Compacta y Fotograma. La demo empieza en el segundo 5 y el primer cambio ocurre en el segundo 9.
+
 [Probar Compacta con Medianoche](https://boiward.github.io/code-song-lyrics/#studio?demo=compacta). Pulsa ▶ para ver cómo se alternan palabras cortas y versos completos desde el segundo 36. Esta vista conserva el tema que tenías guardado.
 
 ## Probar la web en local
@@ -70,6 +72,19 @@ Studio reproduce el sonido y muestra únicamente la letra. La compatibilidad dep
 - Desmarca **Guardar canción y letra en este navegador** para reproducir el archivo directamente durante la sesión sin guardar una copia.
 
 La lectura y la extracción usan una copia local de [Mediabunny 1.66.8](vendor/mediabunny/NOTICE.txt) bajo [MPL 2.0](vendor/mediabunny/LICENSE). Solo se carga al importar MP4. La extracción requiere memoria para la pista de audio resultante. La versión portátil incluye la misma biblioteca.
+
+### Modo Director
+
+En **Studio**, abre la canción que quieras editar y pulsa **Director** junto a **Temas**. En móvil busca el icono de la claqueta. El editor muestra una línea de tiempo con un color por tema. La línea blanca indica dónde va la canción y el contorno señala el tramo que estás editando.
+
+1. Elige el tema del primer tramo. Para partir de un montaje de cinco estilos, pulsa **Proponer**. Lyricode divide la duración en cinco partes y acerca los cortes al inicio de versos cercanos. Es una propuesta editable basada en tiempos, sin detección automática del estribillo.
+2. Mientras escuchas, pulsa **Cambio aquí** y elige uno de los diez temas. El cambio queda en el instante en que abriste la galería, aunque sigas escuchando. Puedes usar la barra de reproducción para colocar un cambio en pausa. Si ya existe uno en ese punto, se actualiza.
+3. Pulsa un tramo o elígelo en la lista para ir a su inicio. Arrastra el borde izquierdo o escribe el tiempo en minutos y segundos, por ejemplo `0:45.50`. Puedes cambiar el tema o usar la papelera para eliminar el corte. El primer tramo empieza siempre en cero.
+4. **Guardar** conserva la secuencia en este navegador. **Cancelar** descarta la edición actual. Si cambias de pista con el editor abierto, puedes recuperar el borrador al volver a abrir Director en esa canción durante la sesión. Las canciones temporales solo conservan el montaje hasta recargar.
+
+Para volver a un solo tema sin perder el montaje, desactiva el interruptor y guarda. Si eliges un tema manual fuera del editor, se suspende la secuencia durante esa reproducción. Al volver a cargar la canción se recupera la secuencia guardada. El enlace de la demo siempre presenta el ejemplo inicial.
+
+Los cambios funcionan al adelantar, retroceder y repetir. **Pulso** sigue activo según tu preferencia. Los montajes no alteran la sincronización de la letra ni se aplican a YouTube.
 
 ### Pulso musical
 
@@ -141,6 +156,8 @@ Con el servidor local en marcha, Python Playwright y Chromium instalados, ejecut
 Usa `python3 tests/themes.py` para comprobar el selector, los cambios durante la reproducción, las marcas de tiempo, la geometría de la espiral y el redibujado de las cuatro escenas al retroceder en móvil y escritorio.
 
 Ejecuta `python3 tests/pulse.py` para comprobar el análisis con tonos aislados y silencio, las pausas y los saltos, los niveles de intensidad y la reproducción sin Web Audio. Para probar el HTML portátil, configura `LYRICODE_URL` con su URL local.
+
+Ejecuta `python3 tests/director.py` para probar la edición de tramos, los cambios durante la reproducción, los saltos, la cancelación, el diseño móvil y el guardado de secuencias independientes para demos y archivos locales.
 
 Ejecuta `python3 tests/mp4.py` con FFmpeg disponible en el PATH o en la variable `FFMPEG`. La prueba genera un vídeo sintético con un tono de prueba, verifica la reproducción directa y compara los paquetes AAC originales con los del M4A guardado. Para comprobar la versión portátil, configura `LYRICODE_URL` con la URL local del HTML.
 

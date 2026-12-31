@@ -4,6 +4,7 @@ const audio = document.querySelector('audio')
 const canvas = document.querySelector('canvas')
 const ctx = canvas.getContext('2d')
 const icons = {
+  clapper:'M3 10h18v10H3zM3 10 2 5l18-4 1 5zM6 4l4 4m3-5 4 4M6 15h12',
   palette:"M12 3a9 9 0 1 0 0 18c2 0 2-2 1-3.5S13 14 15 14h3c5 0 3-11-6-11ZM7 12h.2M9 8h.2M14 7h.2M17 10h.2",
   video:'M21 6Q23 12 21 18Q12 20 3 18Q1 12 3 6Q12 4 21 6ZM10 9l5 3-5 3Z',
   trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
@@ -333,6 +334,7 @@ new ResizeObserver(()=>{
 new ResizeObserver(()=>renderCode()).observe($('scene'))
 function update() {
   studioPulse.sample()
+  director.sync()
   $('seek').value = audio.currentTime
   $('elapsed').textContent = time(audio.currentTime)
   renderCode()
@@ -348,9 +350,10 @@ async function play() {
   catch(e) { if(e.name!=='AbortError') notice('No se pudo reproducir el audio.') }
 }
 let request = 0
-async function load(i,autoplay=false,position=0,previewLines=null) {
+async function load(i,autoplay=false,position=0,previewLines=null,demo=null) {
   const id = ++request
   audio.pause()
+  director.unload()
   index = (i+tracks.length)%tracks.length
   const track = tracks[index]
   // A local blob allows seeking even on hosts without HTTP byte ranges.
@@ -362,17 +365,18 @@ async function load(i,autoplay=false,position=0,previewLines=null) {
   }
   if(id!==request) return
   autoplay = autoplay && !document.body.classList.contains('browsing')
-  studioEditor.clear()
   $('song').textContent = track.title
   $('artist').textContent = track.artist
   $('track').style.setProperty('--hue',index*78+'deg')
   $('duration').textContent = '0:00'
   $('seek').disabled = true
   audio.onloadedmetadata = ()=>{
+    if(id!==request) return
     $('seek').max = audio.duration
     $('seek').disabled = false
     $('duration').textContent = time(audio.duration)
     if(position && !autoplay && audio.paused) audio.currentTime=position
+    director.load(track,demo)
     buildCode(previewLines ? {...track,lines:previewLines} : track)
     update()
     if(audio.duration<600) waveform(track)
@@ -397,7 +401,7 @@ $('play').onclick = ()=>audio.paused?play():audio.pause()
 function next() {
   load(index+1+(shuffle?Math.floor(Math.random()*(tracks.length-1)):0),true)
 }
-audio.onended = next
+audio.onended = ()=>{if(!director.editing) next()}
 $('next').onclick = next
 $('prev').onclick = ()=>{
   if(audio.currentTime>3) { audio.currentTime = 0; update() }
@@ -416,6 +420,7 @@ audio.onvolumechange = ()=>{
 audio.volume = .75
 document.addEventListener('keydown',e=>{
   if(document.body.classList.contains('browsing') || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return
+  if(e.target.matches('#dirTime,select')) return
   if(e.key==='Escape' && document.body.classList.contains('focus')) focusMode()
   if(e.key.toLowerCase()==='f') focusMode()
   if(e.code==='Space' && (document.body.classList.contains('focus') || !e.target.matches('button,summary'))) {
