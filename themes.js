@@ -101,8 +101,8 @@ function timedVerse([start,text,cues],end) {
   return {start,end,text,words,starts}
 }
 
-function createEditor(code,filename,position,clock) {
-  const original = createCodeEditor(code,filename,position,clock)
+function createEditor(code,filename,position,clock,pulse=silentPulse) {
+  const original = createCodeEditor(code,filename,position,clock,pulse)
   const section = code.parentElement
   const surface = document.createElement('div')
   surface.className = 'poster'
@@ -139,6 +139,8 @@ function createEditor(code,filename,position,clock) {
     // Canvas scenes keep their geometry across lines and share the editor clock.
     if(dimensions!==size || (!scene && i!==last)) {
       surface.replaceChildren()
+      surface.style.removeProperty('--spot')
+      surface.style.removeProperty('--lights')
       if(scene) paint = lyricScenes.create(surface,theme,song.title,verses,w,h,scale,reduced.matches)
       else if(theme==='spiral') paint = spiralVerse(surface,verses,i,w,h,scale)
       else if(theme==='compact') paint = compactVerse(surface,verses,i,w,h,scale)
@@ -149,7 +151,7 @@ function createEditor(code,filename,position,clock) {
     const row = verses[i]
     const k = Math.min(row.words.length-1,Math.max(0,row.starts.findLastIndex(start=>t>=start)))
     const fraction = Math.min(1,Math.max(0,(t-row.starts[k])/Math.max(.01,row.starts[k+1]-row.starts[k])))
-    paint(t-row.start,k,fraction,i)
+    paint(t-row.start,k,fraction,i,reduced.matches ? silentPulse : pulse)
   }
   lyricThemes.attach(section,()=>{if(song) buildCode(song,duration)})
   document.fonts.addEventListener('loadingdone',()=>{if(verses){size=null;renderCode()}})
@@ -189,7 +191,7 @@ function posterVerse(stage,verses,i,w,h,zoom,theme) {
   }
   const quiet = reduced.matches
   let current = -1
-  return (elapsed,k,fraction)=>{
+  return (elapsed,k,fraction,line,pulse)=>{
     if(k!==current) {
       words.forEach((word,n)=>{
         word.className=n<k?'sung':n===k?'lit':'waiting'
@@ -201,14 +203,17 @@ function posterVerse(stage,verses,i,w,h,zoom,theme) {
     const rise = 1-smooth(elapsed/Math.min(.65,(row.end-row.start)*.25))
     const hit = (1-fraction)**4
     if(jazz) {
+      stage.style.setProperty('--spot',pulse.mid)
       block.style.transform = 'translateY('+(rise*18-3*Math.sin(elapsed))+ 'px)'
       block.style.opacity = 1-rise*.65
       words[k].style.setProperty('--sweep',fraction*110+'%')
     } else if(rap) {
       block.style.transform = 'rotate(-3deg) translateX('+(-rise*5)+'%)'
-      words[k].style.transform = 'rotate('+(k%2?4:-3)+'deg) scale('+(1.035+.12*hit)+')'
+      words[k].style.transform = 'rotate('+(k%2?4:-3)+'deg) scale('+(1.035+.12*hit+.085*pulse.beat)+')'
+      words[k].style.setProperty('--bass',pulse.bass)
     } else {
-      block.style.transform = 'rotate(-6deg) skew(-7deg) scale('+(1+.065*rise+.018*hit)+')'
+      stage.style.setProperty('--lights',.65*pulse.beat+.35*pulse.high)
+      block.style.transform = 'rotate(-6deg) skew(-7deg) scale('+(1+.065*rise+.018*hit+.028*pulse.beat)+')'
     }
   }
 }
@@ -264,7 +269,7 @@ function spiralVerse(stage,verses,i,w,h,zoom) {
   advances.push(1)
   let visible = -1
   const pan = Math.max(0,500-440*w/extent)
-  return (elapsed,k,fraction)=>{
+  return (elapsed,k,fraction,line,pulse)=>{
     const progress = quiet || !i ? 1 : smooth(elapsed/Math.min(.72,(row.end-row.start)*.34))
     const a = (1-progress)*90
     const size = extent/1000*(progress+(1-progress)/previous)
@@ -278,6 +283,7 @@ function spiralVerse(stage,verses,i,w,h,zoom) {
     }
     if(!quiet) tokens[k].style.opacity = .25+.75*smooth(fraction*3)
     rail.style.setProperty('--draw',written)
+    rail.style.setProperty('--signal',Math.min(1,pulse.beat+.45*pulse.mid))
   }
 }
 
@@ -469,7 +475,8 @@ function compactVerse(stage,verses,i,w,h,zoom) {
   const quiet = reduced.matches
   const duration = Math.max(.01,verses[i].end-verses[i].start)
   let current = -1, lastTurn = -1
-  return (elapsed,k,fraction)=>{
+  return (elapsed,k,fraction,line,pulse)=>{
+    square.style.scale = 1+(.007*pulse.bass+.016*pulse.beat)
     const turn = quiet || !i ? 1 : smooth(elapsed/Math.min(.62,duration*.32))
     if(turn!==lastTurn) {
       lastTurn = turn

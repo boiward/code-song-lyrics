@@ -143,7 +143,7 @@ function smooth(v) {
 }
 
 // Each player owns its editor and supplies its own playback clock.
-function createCodeEditor(code,filename,position,clock) {
+function createCodeEditor(code,filename,position,clock,pulse) {
   let rows = [], active = -1, typed = -1
   function clear() {
     rows = []
@@ -222,6 +222,8 @@ function createCodeEditor(code,filename,position,clock) {
     code.style.transform = 'translate3d('+x+'px,'+y+'px,0) scale('+scale+')'
     value.style.setProperty('--pulse',.88+.12*Math.cos(t*8))
     value.style.setProperty('--fade',1-reset)
+    value.style.setProperty('--spark',Math.min(1,pulse.beat+.42*pulse.high))
+    value.style.setProperty('--halo',pulse.bass)
   }
 
   function renderCode(t=clock()) {
@@ -256,7 +258,8 @@ function createCodeEditor(code,filename,position,clock) {
   }
   return {buildCode,renderCode,clear}
 }
-const studioEditor = createEditor($('code'),$('filename'),$('location'),()=>audio.currentTime)
+const studioPulse = createPulse(audio,reduced,()=>renderCode())
+const studioEditor = createEditor($('code'),$('filename'),$('location'),()=>audio.currentTime,studioPulse.levels)
 const buildCode = track=>studioEditor.buildCode(track.playOriginal ?
   {title:track.title,...parseLyrics(track.originalLyrics)} : track,audio.duration)
 const renderCode = studioEditor.renderCode
@@ -329,6 +332,7 @@ new ResizeObserver(()=>{
 }).observe(canvas)
 new ResizeObserver(()=>renderCode()).observe($('scene'))
 function update() {
+  studioPulse.sample()
   $('seek').value = audio.currentTime
   $('elapsed').textContent = time(audio.currentTime)
   renderCode()
@@ -339,6 +343,7 @@ function tick() {
   if(!audio.paused) frame = requestAnimationFrame(tick)
 }
 async function play() {
+  studioPulse.start()
   try { await audio.play() }
   catch(e) { if(e.name!=='AbortError') notice('No se pudo reproducir el audio.') }
 }
@@ -413,7 +418,7 @@ document.addEventListener('keydown',e=>{
   if(document.body.classList.contains('browsing') || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return
   if(e.key==='Escape' && document.body.classList.contains('focus')) focusMode()
   if(e.key.toLowerCase()==='f') focusMode()
-  if(e.code==='Space' && (document.body.classList.contains('focus') || !e.target.matches('button'))) {
+  if(e.code==='Space' && (document.body.classList.contains('focus') || !e.target.matches('button,summary'))) {
     e.preventDefault()
     $('play').click()
   }

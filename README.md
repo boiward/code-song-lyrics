@@ -71,6 +71,14 @@ Studio reproduce el sonido y muestra únicamente la letra. La compatibilidad dep
 
 La lectura y la extracción usan una copia local de [Mediabunny 1.66.8](vendor/mediabunny/NOTICE.txt) bajo [MPL 2.0](vendor/mediabunny/LICENSE). Solo se carga al importar MP4. La extracción requiere memoria para la pista de audio resultante. La versión portátil incluye la misma biblioteca.
 
+### Pulso musical
+
+En **Studio**, reproduce una canción y abre **Pulso**, junto a **Temas**. En pantallas pequeñas busca el icono de cinco barras. Puedes elegir **Apagado**, **Suave**, **Medio** o **Fuerte** durante la reproducción. El nivel inicial es **Medio** y la selección se recuerda en este navegador. Los indicadores muestran la respuesta de los graves, medios y agudos.
+
+El navegador analiza las demos y el audio local en tiempo real con Web Audio. Los cambios de energía disparan efectos breves. Por ejemplo, en **Código** se ilumina el cursor, en **Compacta** se acerca la cámara, en **Tinta** saltan gotas de la pluma y en **Fotograma** entra luz por un borde. El texto y los tiempos originales se mantienen. La intensidad de los efectos no modifica el volumen.
+
+El análisis es local. No usa el micrófono, no necesita IA y no se aplica al reproductor de YouTube. Si activas la reducción de movimiento, el navegador no admite el análisis o eliges **Apagado**, se omiten los efectos de Pulso.
+
 ## Temas de la letra
 
 Pulsa **Temas** encima de la letra en Studio o junto al vídeo de YouTube. Puedes cambiar de estilo sin interrumpir la reproducción. La selección se comparte entre ambas vistas y se recuerda en este navegador cuando el almacenamiento local está disponible.
@@ -131,6 +139,8 @@ Sin marcas de tiempo, el reproductor divide la duración entre el número de lí
 Con el servidor local en marcha, Python Playwright y Chromium instalados, ejecuta `python3 tests/discover.py` para comprobar el buscador con respuestas controladas. Añade `--live` para consultar las tres canciones de Persona en LRCLIB. Para Studio, ejecuta `python3 tests/smoke.py`. La prueba usa las demos para verificar el reproductor, los saltos, el zoom, el modo de enfoque y la importación local en dos tamaños de pantalla. Ejecuta `python3 tests/lyrics.py` para probar la búsqueda automática con datos simulados y `python3 tests/player.py` para comprobar la vinculación de fichas, la persistencia, el borrado y la integración de vídeo con una respuesta simulada.
 
 Usa `python3 tests/themes.py` para comprobar el selector, los cambios durante la reproducción, las marcas de tiempo, la geometría de la espiral y el redibujado de las cuatro escenas al retroceder en móvil y escritorio.
+
+Ejecuta `python3 tests/pulse.py` para comprobar el análisis con tonos aislados y silencio, las pausas y los saltos, los niveles de intensidad y la reproducción sin Web Audio. Para probar el HTML portátil, configura `LYRICODE_URL` con su URL local.
 
 Ejecuta `python3 tests/mp4.py` con FFmpeg disponible en el PATH o en la variable `FFMPEG`. La prueba genera un vídeo sintético con un tono de prueba, verifica la reproducción directa y compara los paquetes AAC originales con los del M4A guardado. Para comprobar la versión portátil, configura `LYRICODE_URL` con la URL local del HTML.
 

@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="discover.css">
 <link rel="stylesheet" href="themes.css">
 <script defer src="scenes.js"></script>
+<script defer src="pulse.js"></script>
 <script defer src="themes.js"></script>
 <script defer src="tracks.js"></script>
 <script defer src="app.js"></script>
@@ -120,6 +121,21 @@
     <div class="lights"><b></b><b></b><b></b></div>
     <div class="tab"><strong>JS</strong><span id="filename"></span><b></b></div>
     <button id="studioThemes" class="themeToggle" data-icon="palette">Temas</button>
+    <details id="pulse">
+      <summary aria-label="Pulso musical" title="Pulso musical">
+        <span id="pulseIcon" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span><span>Pulso</span>
+      </summary>
+      <div class="pulsePanel">
+        <strong>Pulso musical</strong>
+        <div class="pulseBands" aria-hidden="true">
+          <span>Graves<b></b></span><span>Medios<b></b></span><span>Agudos<b></b></span>
+        </div>
+        <div id="pulseModes" role="group" aria-label="Intensidad de los efectos">
+          <button>Apagado</button><button>Suave</button><button>Medio</button><button>Fuerte</button>
+        </div>
+        <p id="pulseStatus" role="status"></p>
+      </div>
+    </details>
     <button id="smaller" data-icon="minus" title="Reducir letra"></button>
     <button id="zoom" title="Restablecer zoom">100%</button>
     <button id="larger" data-icon="plus" title="Ampliar letra"></button>

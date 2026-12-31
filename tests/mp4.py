@@ -64,6 +64,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
     assert not page.locator("video").count()
     page.click("#play")
     page.wait_for_function("!audio.paused && audio.currentTime>.15")
+    page.wait_for_function("studioPulse.levels.mid>.45")
     page.evaluate("audio.currentTime=5")
     expect(page.locator("main .compactSquare .now")).to_have_text("SIGUIENTE")
 
@@ -119,6 +120,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
         assert page.evaluate("fetch(audio.src).then(r=>r.blob()).then(b=>b.size)") == clip.stat().st_size
         page.click("#play")
         page.wait_for_function("!audio.paused && audio.currentTime>.1")
+        page.wait_for_function("studioPulse.levels.mid>.45")
         page.reload()
         page.click("#library")
         expect(songs).to_have_count(4)

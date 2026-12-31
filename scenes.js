@@ -1,7 +1,7 @@
 'use strict'
 
 // Each editor has its own canvas. Geometry lives for one track and viewport,
-// while every frame is a pure function of the player's current lyric time.
+// while the player supplies the lyric time and the current audio levels.
 const lyricScenes = (() => {
   const styles = [
     ['tinta', 'Tinta', 'Pluma y papel'],
@@ -164,7 +164,7 @@ const lyricScenes = (() => {
       c.restore()
     }
     // Absolute time, line elapsed, line index, word index and word progress.
-    let t, p, i, k, q, verse
+    let t, p, i, k, q, verse, pulse
     const draw = {
       tinta,
       linea7: metro,
@@ -172,7 +172,8 @@ const lyricScenes = (() => {
       fotograma: film
     }[theme]
 
-    function paint(elapsed, word, fraction, line) {
+    function paint(elapsed, word, fraction, line, levels) {
+      pulse = levels
       if(quiet && i === line && k === word) return
       const row = verses[line]
       if(i !== line) {
@@ -444,6 +445,31 @@ const lyricScenes = (() => {
       c.restore()
     }
 
+    // Keep drops on the paper where the nib was when the transient landed.
+    let splash
+    function inkDrops(x,y,row) {
+      if(pulse.strike<0 || pulse.beat===0) {
+        splash = null
+        return
+      }
+      if(splash?.time!==pulse.strike) {
+        splash = {x,y,row,time:pulse.strike,strength:pulse.beat}
+      }
+      const age = t-splash.time
+      if(splash.row!==row || age<0 || age>.55) return
+      c.save()
+      c.translate(splash.x,splash.y)
+      c.globalAlpha = splash.strength*.85*(1-ease((age-.18)/.37))
+      const spread = 1-(1-clamp(age/.24))**3
+      for(let n=0;n<10;n++) {
+        const seed = n*3+Math.floor(splash.time*1000)
+        const angle = -pi*(.05+.9*rand(seed))
+        const distance = (11+52*rand(seed+1))*spread
+        dot(Math.cos(angle)*distance,Math.sin(angle)*distance+age*14,1.2+rand(seed+2)*3.1,pen)
+      }
+      c.restore()
+    }
+
     function tinta() {
       const page = pageFor(i)
       const active = quiet ? page.words.at(-1) : page.words[k]
@@ -509,7 +535,10 @@ const lyricScenes = (() => {
         const lift = lastWord ? ease((progress - .64) / .07) : 0
         const x = mix(point.x, mix(active.x - 10, active.end + 37, under), lift)
         const y = mix(point.y, 22 - 10 * Math.sin(under * pi), lift)
-        nib(mix(prev + 33, x - .19 * y, back), mix(22 - pitch, y, back) - 36 * Math.sin(back * pi), -.76 + .085 * Math.cos(t * 3.9))
+        const tipX = mix(prev + 33, x - .19 * y, back)
+        const tipY = mix(22 - pitch, y, back) - 36 * Math.sin(back * pi)
+        inkDrops(tipX,tipY,current)
+        nib(tipX,tipY,-.76 + .085 * Math.cos(t * 3.9))
       }
       c.restore()
       texture(.56)
@@ -661,7 +690,17 @@ const lyricScenes = (() => {
           txt(pad(n + 1), x, y - sign * 47, small ? 28 : 20, '#b5c6c6', 'mono')
         }
       }
-      glow(f.x, f.y, 68, gold + '88')
+      if(pulse.beat>0) {
+        c.save()
+        c.globalAlpha = pulse.beat
+        c.beginPath()
+        c.arc(f.x,f.y,18+Math.min(78,(t-pulse.strike)*176),0,tau)
+        c.strokeStyle = gold
+        c.lineWidth = 4
+        c.stroke()
+        c.restore()
+      }
+      glow(f.x, f.y, 68 + 60*pulse.mid, gold + '88')
       dot(f.x, f.y, 16, gold)
       dot(f.x, f.y, 10, '#fffddd')
       c.restore()
@@ -701,7 +740,7 @@ const lyricScenes = (() => {
         ground = H * .73
       const bend = 55 * Math.sin(depth * .6)
       fill(grad(0, 0, 0, H, '#0f0616', '#381329', '#220d22', '#080510'))
-      glow(500 + bend, cy, 390, ember + 'ac')
+      glow(500 + bend, cy, 390 + 78*pulse.bass, ember + 'ac')
       glow(500 + bend, cy + 29, 198, '#ffb063ae')
       c.save()
       c.beginPath()
@@ -719,8 +758,9 @@ const lyricScenes = (() => {
         stroke(portal, '#40132d77', 72)
         stroke(portal, '#230e22', 54)
         stroke(portal, '#bf4147', 14)
-        stroke(portal, ember, 5)
-        stroke(portal, '#fff7c7', 2)
+        const wave = pulse.beat * Math.max(0,1-Math.abs(j-(t-pulse.strike)*18)/1.8)
+        stroke(portal, ember, 5 + 8*wave)
+        stroke(portal, '#fff7c7', 2 + 3*wave)
         c.translate(0, -14)
         stroke(portal, '#ec667d77', 1.7)
         c.restore()
@@ -853,6 +893,14 @@ const lyricScenes = (() => {
         fill('#100e20', X, -10, 12, h + 12)
         fill('#100e20', X - 32, 49, 78, 7)
         for(let j = 0; j < 3; j++) stroke('M' + X + ' ' + (18 + j * 25) + ' q440 ' + (134 - j * 23) + ' 880 0', '#100e20', j ? 2 : 3.2)
+      }
+      if(pulse.mid+pulse.beat>0) {
+        c.save()
+        c.globalCompositeOperation = 'screen'
+        c.globalAlpha = .20*pulse.mid+.32*pulse.beat
+        glow(w*.94,h*.19,w*.74,'#ff7337')
+        fill('#ffd4a329',0,0,w,h)
+        c.restore()
       }
       fill(grad(0, h * .52, 0, h, '#05051400', '#0c0921a8', '#07081aea'), 0, h * .52, w, h * .48)
       fill('#070b19', 0, h - 12, w, 13)
